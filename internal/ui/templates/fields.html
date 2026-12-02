@@ -1,0 +1,65 @@
+{{/* One settings input; data from the "field" func. Inputs are named s_<field>. */}}
+{{define "field"}}{{$f := .F}}
+<label>{{$f.Label}}{{if $f.Required}} *{{end}}
+  {{if eq (print $f.Kind) "select"}}
+    <select name="s_{{$f.Name}}">{{range $f.Options}}<option value="{{.Value}}"{{if eq .Value $.Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{else if eq (print $f.Kind) "column"}}
+    {{if .Header}}
+      <select name="s_{{$f.Name}}"><option value="">—</option>
+        {{range .Header}}<option{{if eq (lower .) (lower $.Value)}} selected{{end}}>{{.}}</option>{{end}}
+        {{if and $.Value (not (inList $.Value .Header))}}<option selected value="{{$.Value}}">{{$.Value}} (not in this source)</option>{{end}}
+      </select>
+    {{else}}
+      <input name="s_{{$f.Name}}" value="{{.Value}}" placeholder="column title">
+    {{end}}
+  {{else if eq (print $f.Kind) "textarea"}}
+    <textarea name="s_{{$f.Name}}" rows="4">{{.Value}}</textarea>
+  {{else if eq (print $f.Kind) "secret"}}
+    <input type="password" name="s_{{$f.Name}}" autocomplete="off" placeholder="{{if .HasSecret}}saved — leave empty to keep{{end}}">
+  {{else if eq (print $f.Kind) "number"}}
+    <input type="number" name="s_{{$f.Name}}" value="{{.Value}}">
+  {{else}}
+    <input name="s_{{$f.Name}}" value="{{.Value}}">
+  {{end}}
+  {{if $f.Help}}<small>{{$f.Help}}</small>{{end}}
+</label>
+{{end}}
+
+{{/* All settings, grouped. Data: dict with Fields, Settings, Header, HasSecret, NoSecret. */}}
+{{define "settings"}}
+{{range groups .Fields}}
+  <fieldset><legend>{{.Name}}</legend>
+  {{range .Fields}}{{if not (and $.NoSecret (eq (print .Kind) "secret"))}}{{template "field" (field . $.Settings $.Header $.HasSecret)}}{{end}}{{end}}
+  </fieldset>
+{{end}}
+{{end}}
+
+{{define "report"}}
+<p>{{.Rows}} source rows · interval {{.Interval}}{{if .Detected}} (detected: {{.Detected}}){{end}} · timezone {{.Timezone}}</p>
+<table>
+  <tr><th>Check</th><th>Status</th><th class="num">Count</th><th>Details</th></tr>
+  {{range .Checks}}
+  <tr>
+    <td>{{.Name}}</td>
+    <td><span class="badge {{status .Status}}">{{.Status}}</span></td>
+    <td class="num">{{if .Count}}{{.Count}}{{end}}</td>
+    <td>{{if .Note}}<span class="muted">{{.Note}}</span>{{end}}
+      {{if .Examples}}<ul class="examples">{{range .Examples}}<li>{{.}}</li>{{end}}</ul>{{end}}</td>
+  </tr>
+  {{end}}
+</table>
+{{if .Series}}
+<h3>Result</h3>
+<table>
+  <tr><th>Instrument</th><th class="num">Candles</th><th>First (UTC)</th><th>Last (UTC)</th><th class="num">Missing</th><th class="num">Already stored</th></tr>
+  {{range .Series}}<tr><td>{{.Instrument}}</td><td class="num">{{.Count}}</td><td>{{if .Count}}{{ts .First}}{{end}}</td><td>{{if .Count}}{{ts .Last}}{{end}}</td><td class="num">{{.Missing}}</td><td class="num">{{.Skipped}}</td></tr>{{end}}
+</table>
+{{end}}
+{{end}}
+
+{{define "candles"}}
+<div class="scroll"><table>
+  <tr><th>Start (UTC)</th><th>End (UTC)</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th><th class="num">Volume</th></tr>
+  {{range .}}<tr><td>{{ts .Start}}</td><td>{{ts .End}}</td><td class="num">{{num .Open}}</td><td class="num">{{num .High}}</td><td class="num">{{num .Low}}</td><td class="num">{{num .Close}}</td><td class="num">{{vol .Volume}}</td></tr>{{end}}
+</table></div>
+{{end}}

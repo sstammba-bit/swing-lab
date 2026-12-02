@@ -1,0 +1,63 @@
+# swing-lab — Claude Code Instructions
+
+## Standard Development Workflow (Groundstation policy — applies to every project)
+
+1. Deploy to **test** and verify it works there.
+2. **Get Sam's explicit confirmation** that test is correct.
+3. Tag a release and deploy it to **production** only after Sam's explicit approval.
+
+Full rationale: `G:\My Drive\20-IT-Dev\03-groundstation\tasks\09-standard-dev-workflow-and-console-integration.md`
+
+## Task Management Convention (Groundstation policy — applies to every project)
+
+Tasks live in Drive, not git: `G:\My Drive\20-IT-Dev\swing-lab\tasks\TASK-NNN[-slug]_STATUS.md`
+(`STATUS` = `OPEN` / `ONGOING` / `IMPLEMENTED` / `DONE`), structure per `TASK-TEMPLATE.md`.
+Full policy: `G:\My Drive\20-IT-Dev\03-groundstation\tasks\10-task-management-convention.md`
+
+## What this project is
+
+Swing detection and strategy backtesting on OHLC candles: connectors load
+candles, a swing detector and strategies run over them (historical
+analysis, backtest, later live monitoring with alerts), results go on an
+interactive chart. Analysis only — **no order execution**. Requirements:
+`docs/REQUIREMENTS.md` in the Drive folder (§ numbers in code comments refer
+to it); architecture and phases: `tasks/TASK-001-*`; phase 1: `TASK-002-*`.
+Separate from market-history (stack copied from it, nothing shared).
+
+- **Connectors are plug-ins**: a package under `internal/connector/<type>`
+  that calls `connector.Register` in `init` and is imported in `main.go`.
+  It declares `Capabilities` and its settings as `schema.Field`s; the UI
+  builds forms from those. Nothing outside the connector package may name
+  a connector type (requirements criterion 17).
+- **Common candle format** (`internal/candle`): UTC times, start inclusive /
+  end exclusive. Day/week/month intervals step in the source timezone's
+  calendar (`Interval.Next(t, loc)`).
+- **Imports** (`internal/importer`) validate everything first
+  (`internal/validate`, the §8 checks: every check always listed as
+  OK/WARN/FAIL, any FAIL blocks saving), then write datasets and candles in
+  one transaction. Save re-runs the check. Data files stay in Drive
+  (`swing-lab\data\`), never in git.
+- **No look-ahead** (later phases): every mode feeds closed candles one at a
+  time, in time order, through the same pipeline.
+- **Secrets** (database URLs, later Saxo tokens) are AES-GCM encrypted with
+  `SL_SECRET_KEY`; without it they can't be saved. Never log them.
+- **Users**: the Gate does the login but doesn't forward the username;
+  `SL_USER_HEADER` (off) / `SL_DEFAULT_USER` (`sam`) decide `created_by`.
+- Cross-site POSTs are rejected (`ui.RejectCrossSite`), as in market-history.
+
+## Build & test
+
+No Go toolchain on the host — use containers. Tests need Postgres
+(`TEST_DATABASE_URL`; the pgsource tests use the same server as source):
+
+```
+docker network create sl-dev
+docker run -d --name sl-pg --network sl-dev -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=sl postgres:16-alpine
+docker run --rm --network sl-dev -v "C:\Dev\swing-lab:/src" -w /src \
+  -e TEST_DATABASE_URL="postgres://postgres:devpass@sl-pg:5432/sl?sslmode=disable" \
+  golang:1.26-alpine go test ./...
+```
+
+Run locally: same container with `go run . -addr :8080` plus
+`-p 8080:8080 -e DATABASE_URL=... -e SL_SECRET_KEY=<16+ chars>`.
+Image: `docker build -t swing-lab .`

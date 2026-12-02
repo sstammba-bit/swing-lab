@@ -1,0 +1,29 @@
+project:
+  name: swing-lab
+  summary: >
+    Swing detection and strategy backtesting on OHLC candles from
+    interchangeable connectors (Excel/CSV, Postgres; Binance and Saxo
+    later). Analysis only, no order execution. Go + Postgres, UI behind
+    the Remote Access Gate.
+  docs:
+    - label: "TASK-001 scope & architecture"
+      path: "G:\My Drive\20-IT-Dev\swing-lab\tasks\TASK-001-scope-and-architecture_ONGOING.md"
+    - label: "TASK-002 phase 1: foundation + file/DB data"
+      path: "G:\My Drive\20-IT-Dev\swing-lab\tasks\TASK-002-phase1-foundation-file-db-data_ONGOING.md"
+    - label: "Requirements"
+      path: "G:\My Drive\20-IT-Dev\swing-lab\docs\REQUIREMENTS.md"
+    - label: "Where is the code"
+      path: "G:\My Drive\20-IT-Dev\swing-lab\WHERE_IS_THE_CODE.md"
+
+operations:
+  - name: status
+    group: diagnostics
+    description: >
+      Lists connector configurations and datasets (instrument, interval,
+      candle count, period). Read-only.
+    environments: ["test", "production"]
+    exec:
+      type: container
+      target: "swing-lab-{env}"
+      binary: "swing-lab"
+      args: ["status"]

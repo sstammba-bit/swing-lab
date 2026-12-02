@@ -1,0 +1,38 @@
+{{define "content"}}
+<section class="card">
+  <h2>Connector configurations</h2>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>Type</th><th>Status</th><th class="num">Datasets</th><th>By</th><th></th></tr>
+    {{range .Configs}}
+    <tr>
+      <td><a href="/ui/connectors/{{.ID}}">{{.Name}}</a></td>
+      <td>{{index $.Labels .Type}}</td>
+      <td>{{if .Active}}<span class="badge ok">active</span> {{end}}{{if .Enabled}}enabled{{else}}<span class="muted">disabled</span>{{end}}</td>
+      <td class="num">{{.Datasets}}</td>
+      <td>{{.CreatedBy}}</td>
+      <td class="actions">
+        {{if .Enabled}}<a href="/ui/connectors/{{.ID}}/import">Import</a>{{end}}
+        {{if and .Enabled (not .Active)}}<form method="post" action="/ui/connectors/{{.ID}}/activate"><button class="link">Make active</button></form>{{end}}
+        <form method="post" action="/ui/connectors/{{.ID}}/enabled">
+          {{if .Enabled}}<input type="hidden" name="enabled" value="0"><button class="link">Disable</button>
+          {{else}}<input type="hidden" name="enabled" value="1"><button class="link">Enable</button>{{end}}
+        </form>
+      </td>
+    </tr>
+    {{else}}<tr><td colspan="6" class="muted">No configurations yet.</td></tr>{{end}}
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>Installed connector types</h2>
+  {{range .Types}}
+  <div class="type">
+    <h3>{{.Label}}</h3>
+    <p>{{.Description}}</p>
+    <p class="muted">Supports: {{range $i, $c := .Caps}}{{if $i}} · {{end}}{{$c}}{{end}}</p>
+    <form method="get" action="/ui/connectors/new"><input type="hidden" name="type" value="{{.Type}}"><button>Add {{.Label}} configuration</button></form>
+  </div>
+  {{end}}
+  <p class="muted">Binance, Saxo and replay connectors come in later phases.</p>
+</section>
+{{end}}

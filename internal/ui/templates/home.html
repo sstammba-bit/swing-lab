@@ -1,0 +1,22 @@
+{{define "content"}}
+<section class="card">
+  <h2>Datasets</h2>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>Instrument</th><th>Interval</th><th>Asset</th><th class="num">Candles</th><th>From (UTC)</th><th>To (UTC)</th><th>Source</th><th>By</th></tr>
+    {{range .Datasets}}
+    <tr>
+      <td><a href="/ui/datasets/{{.ID}}">{{.Name}}</a></td><td>{{.Instrument}}</td><td>{{.Interval}}</td><td>{{.AssetType}}</td>
+      <td class="num">{{.Count}}</td><td>{{ts .FirstStart}}</td><td>{{ts .LastStart}}</td><td>{{.SourceName}}</td><td>{{.CreatedBy}}</td>
+    </tr>
+    {{else}}<tr><td colspan="9" class="muted">No datasets yet. Add a connector, then import data with it.</td></tr>{{end}}
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>Import</h2>
+  {{if .Active}}<p>Active connector: <strong>{{.Active.Name}}</strong> · <a href="/ui/connectors/{{.Active.ID}}/import">Import with it</a></p>{{end}}
+  {{if .Enabled}}
+  <ul>{{range .Enabled}}<li><a href="/ui/connectors/{{.ID}}/import">{{.Name}}</a></li>{{end}}</ul>
+  {{else}}<p class="muted">No enabled connectors. <a href="/ui/connectors">Add one</a>.</p>{{end}}
+</section>
+{{end}}

@@ -1,0 +1,43 @@
+{{define "content"}}
+<section class="card">
+  <h2>{{.D.Name}}</h2>
+  <table class="meta">
+    <tr><th>Instrument</th><td>{{.D.Instrument}}</td><th>Asset type</th><td>{{.D.AssetType}}</td></tr>
+    <tr><th>Interval</th><td>{{.D.Interval}}</td><th>Source timezone</th><td>{{.D.SourceTZ}}</td></tr>
+    <tr><th>Candles</th><td>{{.D.Count}}</td><th>Period (UTC)</th><td>{{ts .D.FirstStart}} – {{ts .D.LastStart}}</td></tr>
+    <tr><th>Source</th><td>{{if .D.ConnectorConfigID}}<a href="/ui/connectors/{{.D.ConnectorConfigID}}">{{.D.SourceName}}</a>{{else}}{{.D.SourceName}}{{end}} <span class="muted">({{.D.SourceID}})</span></td><th>Created</th><td>{{ts .D.CreatedAt}} by {{.D.CreatedBy}}</td></tr>
+  </table>
+  <p><a href="/ui/datasets/{{.D.ID}}/candles.csv">Export candles (CSV)</a></p>
+</section>
+
+<section class="card">
+  <h2>Imports</h2>
+  {{range .Imports}}
+  <details>
+    <summary>{{ts .CreatedAt}} · {{.Mode}} · {{.RowsAdded}} candles · by {{.CreatedBy}}</summary>
+    {{template "report" .Report}}
+  </details>
+  {{end}}
+</section>
+
+<section class="card">
+  <h2>Candles</h2>
+  {{template "candles" .Candles}}
+  {{if gt .Pages 1}}
+  <p class="row">
+    {{if gt .Page 1}}<a href="?page=1">« first</a> <a href="?page={{add .Page -1}}">‹ previous</a>{{end}}
+    <span>page {{.Page}} of {{.Pages}}</span>
+    {{if lt .Page .Pages}}<a href="?page={{add .Page 1}}">next ›</a> <a href="?page={{.Pages}}">last »</a>{{end}}
+  </p>
+  {{end}}
+</section>
+
+<section class="card">
+  <details><summary>Delete dataset</summary>
+    <form method="post" action="/ui/datasets/{{.D.ID}}/delete" class="row">
+      <label><input type="checkbox" name="confirm" value="yes" required> delete {{.D.Name}} and its {{.D.Count}} candles</label>
+      <button class="danger">Delete</button>
+    </form>
+  </details>
+</section>
+{{end}}

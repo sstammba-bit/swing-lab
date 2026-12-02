@@ -1,0 +1,7 @@
+# OHLC samples and other data live in Google Drive (swing-lab/data), not git
+*.xlsx
+*.xlsm
+*.csv
+*.exe
+.env
+desktop.ini

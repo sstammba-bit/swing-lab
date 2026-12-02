@@ -1,0 +1,19 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>swing-lab</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1><a href="/">swing-lab</a></h1>
+  <nav><a href="/">Datasets</a> <a href="/ui/connectors">Connectors</a></nav>
+  <span class="muted user">{{.User}}</span>
+</header>
+{{if .OK}}<p class="flash ok">{{.OK}}</p>{{end}}
+{{if .Err}}<p class="flash err">{{.Err}}</p>{{end}}
+{{template "content" .}}
+</body>
+</html>{{end}}

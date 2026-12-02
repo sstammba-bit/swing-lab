@@ -1,0 +1,71 @@
+{{define "content"}}
+<section class="card">
+  <h2>Import with {{.C.Name}}</h2>
+  <p class="muted">{{.Conn.Label}} · <a href="/ui/connectors/{{.C.ID}}">configuration</a></p>
+  {{if .Caps.Upload}}
+  <form method="post" action="/ui/connectors/{{.C.ID}}/upload" enctype="multipart/form-data" class="row">
+    <label>{{if .FileName}}Replace file{{else}}File{{end}} <input type="file" name="file" accept=".xlsx,.xlsm,.csv,.txt" required></label>
+    <button>Upload</button>
+    {{if .FileName}}<span>current: <strong>{{.FileName}}</strong></span>{{end}}
+  </form>
+  {{end}}
+</section>
+
+{{if .PreviewErr}}<p class="flash err">Preview: {{.PreviewErr}}</p>{{end}}
+{{with .Preview}}
+<section class="card">
+  <h2>Source preview</h2>
+  <p class="muted">{{if .Sheet}}Sheet {{.Sheet}}{{if gt (len .Sheets) 1}} (sheets: {{range $i, $s := .Sheets}}{{if $i}}, {{end}}{{$s}}{{end}}){{end}} · {{end}}{{if ge .Total 0}}{{.Total}} data rows · {{end}}first {{len .Table.Rows}} rows{{if .Note}} · {{.Note}}{{end}}</p>
+  <div class="scroll"><table>
+    <tr><th class="num">Line</th>{{range .Table.Header}}<th>{{.}}</th>{{end}}</tr>
+    {{range $i, $r := .Table.Rows}}<tr><td class="num muted">{{index $.Preview.Table.Lines $i}}</td>{{range $r}}<td>{{.}}</td>{{end}}</tr>{{end}}
+  </table></div>
+</section>
+{{end}}
+
+{{if or (not .Caps.Upload) .Req.UploadID}}
+<section class="card">
+  <h2>Mapping and load</h2>
+  <form method="post" action="/ui/connectors/{{.C.ID}}/check" class="grid">
+    <input type="hidden" name="overrides" value="1">
+    {{if .Req.UploadID}}<input type="hidden" name="upload" value="{{.Req.UploadID}}">{{end}}
+    {{template "settings" (dict "Fields" .Fields "Settings" .Settings "Header" .Header "NoSecret" true "HasSecret" false)}}
+    <fieldset><legend>What to load</legend>
+      <label>Only instrument <input name="instrument" value="{{.Req.Instrument}}"><small>optional; with an instrument column, load just this one</small></label>
+      <label>From date <input type="date" name="from" value="{{.Req.From}}"><small>optional, inclusive, source timezone</small></label>
+      <label>To date <input type="date" name="to" value="{{.Req.To}}"><small>optional, inclusive</small></label>
+      {{if .Caps.Incremental}}
+      <label>Mode
+        <select name="append_to">
+          <option value="0">new dataset (complete load)</option>
+          {{range .AppendTargets}}<option value="{{.ID}}"{{if eq .ID $.Req.AppendTo}} selected{{end}}>add new records to “{{.Name}}” (after {{ts .LastStart}})</option>{{end}}
+        </select>
+      </label>
+      {{end}}
+      <label>Dataset name <input name="dataset_name" value="{{.Req.Name}}" placeholder="default: instrument + interval"></label>
+      <label class="check"><input type="checkbox" name="remember" value="1"> remember these settings in the configuration</label>
+    </fieldset>
+    <div class="row">
+      <button formmethod="get" formaction="/ui/connectors/{{.C.ID}}/import" class="secondary">Refresh preview</button>
+      <button>Check</button>
+      {{with .Result}}{{if .Report.OK}}<button formaction="/ui/connectors/{{$.C.ID}}/save" class="save">Save dataset</button>{{end}}{{end}}
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{if .ActionErr}}<p class="flash err">{{.ActionErr}}</p>{{end}}
+{{with .Result}}
+<section class="card">
+  <h2>Validation report {{if .Report.OK}}<span class="badge ok">ready to save</span>{{else}}<span class="badge fail">errors — can't save</span>{{end}}</h2>
+  {{if .Append}}<p>Adding to <a href="/ui/datasets/{{.Append.ID}}">{{.Append.Name}}</a> (last candle {{ts .Append.LastStart}}).</p>{{end}}
+  {{if .Filtered}}<p class="muted">{{.Filtered}} rows outside the instrument/date filter were left out.</p>{{end}}
+  {{template "report" .Report}}
+  {{range .Report.Series}}{{if .Candles}}
+  <h3>{{.Instrument}}: first and last candles</h3>
+  {{template "candles" (ends .Candles)}}
+  {{end}}{{end}}
+  <p class="muted">Nothing is written until you press <em>Save dataset</em>; saving runs the same checks again.</p>
+</section>
+{{end}}
+{{end}}
