@@ -63,3 +63,15 @@
   {{range .}}<tr><td>{{ts .Start}}</td><td>{{ts .End}}</td><td class="num">{{num .Open}}</td><td class="num">{{num .High}}</td><td class="num">{{num .Low}}</td><td class="num">{{num .Close}}</td><td class="num">{{vol .Volume}}</td></tr>{{end}}
 </table></div>
 {{end}}
+
+{{/* A strategy or backtest parameter; data from the "param" func. */}}
+{{define "param"}}{{$f := .F}}
+<label>{{$f.Label}}
+  {{if eq (print $f.Kind) "select"}}
+    <select name="{{.Name}}">{{range $f.Options}}<option value="{{.Value}}"{{if eq .Value $.Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{else}}
+    <input type="number" step="any" min="0" name="{{.Name}}" value="{{.Value}}">
+  {{end}}
+  {{if $f.Help}}<small>{{$f.Help}}</small>{{end}}
+</label>
+{{end}}

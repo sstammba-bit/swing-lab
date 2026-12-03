@@ -37,8 +37,22 @@ Separate from market-history (stack copied from it, nothing shared).
   OK/WARN/FAIL, any FAIL blocks saving), then write datasets and candles in
   one transaction. Save re-runs the check. Data files stay in Drive
   (`swing-lab\data\`), never in git.
-- **No look-ahead** (later phases): every mode feeds closed candles one at a
-  time, in time order, through the same pipeline.
+- **No look-ahead**: every mode feeds closed candles one at a time, in
+  time order, through the same pipeline (`internal/engine`: swing detector
+  → strategy → optional backtest simulator). Prefix tests in `engine` and
+  `backtest` prove a result never depends on later candles.
+- **Strategies are plug-ins** (`internal/strategy/<name>`, `Register` in
+  `init`, imported in `main.go`), parameters as `schema.Field`s. First:
+  `higherswinglow` (§13–14). Signals carry all §15 fields and deterministic
+  ids.
+- **Runs** (`internal/runner`) are immutable (DB triggers): each stores a
+  full config snapshot + hash with its swings, signals, trades and metrics.
+  Rerun with other settings = new run (comparison on the dataset page).
+- **Backtest** (`internal/backtest`): long only; per candle: fills at the
+  open → stop/trailing → target (stop first if both) → close exits (next
+  swing high, max candles) → close entries. All assumptions stored.
+- Chart: TradingView Lightweight Charts 5.3.0 vendored in
+  `internal/ui/static` (Apache-2.0, license file next to it), `chart.js`.
 - **Secrets** (database URLs, later Saxo tokens) are AES-GCM encrypted with
   `SL_SECRET_KEY`; without it they can't be saved. Never log them.
 - **Users**: the Gate does the login but doesn't forward the username;

@@ -13,12 +13,14 @@ import (
 	_ "swing-lab/internal/connector/file"
 	_ "swing-lab/internal/connector/pgsource"
 
+	"swing-lab/internal/store"
 	"swing-lab/internal/testutil"
 	"swing-lab/internal/ui"
 	"swing-lab/internal/user"
 )
 
 type client struct {
+	st  *store.Store
 	t   *testing.T
 	srv *httptest.Server
 	c   *http.Client
@@ -31,7 +33,7 @@ func newClient(t *testing.T) *client {
 	users := &user.Resolver{Default: testutil.User, Ensure: st.EnsureUser}
 	srv := httptest.NewServer(ui.RejectCrossSite(users.Middleware(mux)))
 	t.Cleanup(srv.Close)
-	return &client{t: t, srv: srv, c: &http.Client{}}
+	return &client{st: st, t: t, srv: srv, c: &http.Client{}}
 }
 
 func (c *client) do(req *http.Request) (string, string) {

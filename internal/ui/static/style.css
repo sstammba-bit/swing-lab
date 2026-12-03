@@ -49,3 +49,41 @@ ul.examples { margin: .2rem 0 0; padding-left: 1rem; font-size: .85rem; }
 .type { border-top: 1px solid var(--border); padding-top: .4rem; }
 table.meta th { width: 1%; }
 details { margin: .4rem 0; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem 1rem; }
+.cols label { display: grid; gap: .25rem; color: var(--muted); }
+form.grid { max-width: 900px; }
+.swing-low { color: var(--ok); }
+.swing-high { color: var(--fail); }
+/* chart page */
+.chart-wrap { display: grid; grid-template-columns: 1fr 300px; gap: 1rem; }
+@media (max-width: 900px) { .chart-wrap { grid-template-columns: 1fr; } }
+#chart { height: 62vh; min-height: 360px; border: 1px solid var(--border); border-radius: 6px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin-bottom: .6rem; }
+.toolbar .grp { display: flex; gap: .3rem; align-items: center; }
+.toolbar button { padding: .3rem .6rem; }
+.toolbar button.on { outline: 2px solid var(--text); }
+#details { font-size: .9rem; }
+#details table td, #details table th { padding: .2rem .35rem; }
+#swing-list { max-height: 40vh; overflow: auto; }
+#swing-list tr { cursor: pointer; }
+#swing-list tr:hover td { background: #262833; }
+#swing-list tr.sel td { background: #2c3350; }
+.replay-pos { font-variant-numeric: tabular-nums; }
+.loss { color: var(--fail); }
+td.num.gain, .gain { color: var(--ok); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .5rem; margin: .5rem 0 1rem; }
+.metrics div { border: 1px solid var(--border); border-radius: 6px; padding: .45rem .6rem; }
+.metrics b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.metrics span { color: var(--muted); font-size: .8rem; }
+.sig { color: #6bb7fd; }
+.entry { color: #e5b454; }
+.exit { color: #c792ea; }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; }
+.pick-list { max-height: 40vh; overflow: auto; }
+.pick-list tr[data-k] { cursor: pointer; }
+.pick-list tr[data-k]:hover td { background: #262833; }
+.pick-list tr.sel td { background: #2c3350; }
+.cols { align-items: start; }
+.cols label { align-content: start; }
+form.grid label.check, label.check { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: .5rem; color: var(--text); }
+label.check input { width: auto; margin: 0; }

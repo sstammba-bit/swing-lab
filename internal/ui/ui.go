@@ -63,7 +63,55 @@ var funcs = template.FuncMap{
 		}
 		return strconv.FormatFloat(*p, 'f', -1, 64)
 	},
-	"add":    func(a, b int) int { return a + b },
+	"add": func(a, b int) int { return a + b },
+	// tz formats a time in a dataset's source timezone (date only at local midnight).
+	"tz": func(t any, zone string) string {
+		var x time.Time
+		switch v := t.(type) {
+		case time.Time:
+			x = v
+		case *time.Time:
+			if v == nil {
+				return "—"
+			}
+			x = *v
+		default:
+			return ""
+		}
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			loc = time.UTC
+		}
+		x = x.In(loc)
+		if x.Hour() == 0 && x.Minute() == 0 && x.Second() == 0 {
+			return x.Format("2006-01-02")
+		}
+		return x.Format("2006-01-02 15:04")
+	},
+	// param bundles what the "param" template needs; inputs are named <prefix><field>.
+	"param": func(f schema.Field, prefix string, v schema.Values) map[string]any {
+		val := v.Get(f.Name)
+		if val == "" {
+			val = f.Default
+		}
+		return map[string]any{"F": f, "Name": prefix + f.Name, "Value": val}
+	},
+	"money": func(x float64) string { return strconv.FormatFloat(x, 'f', 2, 64) },
+	"pct":   func(x float64) string { return strconv.FormatFloat(x, 'f', 2, 64) + "%" },
+	"neg":   func(x float64) bool { return x < 0 },
+	// candleOf names the candle that ends at t (a swing's confirming candle).
+	"candleOf": func(t time.Time, iv candle.Interval, zone string) string {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			loc = time.UTC
+		}
+		s := iv.Prev(t, loc).In(loc)
+		if s.Hour() == 0 && s.Minute() == 0 && s.Second() == 0 {
+			return s.Format("2006-01-02")
+		}
+		return s.Format("2006-01-02 15:04")
+	},
+	"json":   func(v any) string { b, _ := json.Marshal(v); return string(b) },
 	"lower":  strings.ToLower,
 	"status": func(s validate.Status) string { return strings.ToLower(string(s)) },
 	// field bundles what the "field" template needs.
@@ -98,7 +146,7 @@ var funcs = template.FuncMap{
 
 func New(st *store.Store) *UI {
 	pages := map[string]*template.Template{}
-	for _, name := range []string{"home", "connectors", "connector", "import", "dataset"} {
+	for _, name := range []string{"home", "connectors", "connector", "import", "dataset", "run", "chart", "configs"} {
 		pages[name] = template.Must(template.New("layout").Funcs(funcs).ParseFS(templateFS,
 			"templates/layout.html", "templates/fields.html", "templates/"+name+".html"))
 	}
@@ -125,6 +173,21 @@ func (u *UI) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ui/datasets/{id}", u.dataset)
 	mux.HandleFunc("GET /ui/datasets/{id}/candles.csv", u.exportCandles)
 	mux.HandleFunc("POST /ui/datasets/{id}/delete", u.deleteDataset)
+	mux.HandleFunc("POST /ui/datasets/{id}/analyse", u.analyse)
+	mux.HandleFunc("GET /ui/datasets/{id}/chart", u.chartDataset)
+	mux.HandleFunc("GET /ui/datasets/{id}/candles.json", u.candlesJSON)
+	mux.HandleFunc("GET /ui/runs/{id}", u.run)
+	mux.HandleFunc("GET /ui/runs/{id}/chart", u.chartRun)
+	mux.HandleFunc("GET /ui/runs/{id}/swings.json", u.swingsJSON)
+	mux.HandleFunc("GET /ui/runs/{id}/swings.csv", u.exportSwings)
+	mux.HandleFunc("POST /ui/runs/{id}/delete", u.deleteRun)
+	mux.HandleFunc("GET /ui/runs/{id}/events.json", u.eventsJSON)
+	mux.HandleFunc("GET /ui/runs/{id}/signals.csv", u.exportSignals)
+	mux.HandleFunc("GET /ui/runs/{id}/trades.csv", u.exportTrades)
+	mux.HandleFunc("GET /ui/runs/{id}/run.json", u.exportJSON)
+	mux.HandleFunc("GET /ui/runs/{id}/run.xlsx", u.exportXLSX)
+	mux.HandleFunc("GET /ui/configs", u.configs)
+	mux.HandleFunc("POST /ui/configs/{id}/delete", u.deleteConfig)
 }
 
 // RejectCrossSite blocks form POSTs from other sites: the UI is protected by
@@ -660,7 +723,12 @@ func (u *UI) dataset(w http.ResponseWriter, r *http.Request) {
 		u.fail(w, err)
 		return
 	}
-	u.render(w, r, "dataset", map[string]any{"D": d, "Imports": views, "Candles": cs, "Page": page, "Pages": pages})
+	data := map[string]any{"D": d, "Imports": views, "Candles": cs, "Page": page, "Pages": pages}
+	if err := u.datasetRuns(r, d, data); err != nil {
+		u.fail(w, err)
+		return
+	}
+	u.render(w, r, "dataset", data)
 }
 
 func (u *UI) exportCandles(w http.ResponseWriter, r *http.Request) {

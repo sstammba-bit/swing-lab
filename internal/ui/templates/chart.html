@@ -1,0 +1,50 @@
+{{define "content"}}
+<section class="card">
+  <h2>{{.D.Instrument}} {{.D.Interval}} · <a href="/ui/datasets/{{.D.ID}}">{{.D.Name}}</a>{{if .R.Run}} · <a href="/ui/runs/{{.R.ID}}">run #{{.R.ID}}{{if .R.Name}} {{.R.Name}}{{end}}</a>{{end}}</h2>
+  {{if .R.Run}}<p class="muted">{{.Summary}} · <span class="swing-low">{{.R.SwingLows}} swing lows</span> · <span class="swing-high">{{.R.SwingHighs}} swing highs</span>
+    {{if .R.Snap.Strategy}} · {{.R.StrategyLabel}}: <span class="sig">{{.R.SignalCount}} signals</span>{{end}}
+    {{if .R.M}} · <span class="entry">{{.R.M.Trades}} trades</span>, net <span class="{{if neg .R.M.Net}}loss{{else}}gain{{end}}">{{money .R.M.Net}} ({{pct .R.M.ReturnPct}})</span>{{end}}</p>{{end}}
+  <div class="toolbar">
+    <div class="grp"><span class="muted">Period</span>
+      <button type="button" class="secondary" data-range="30">1M</button>
+      <button type="button" class="secondary" data-range="91">3M</button>
+      <button type="button" class="secondary" data-range="365">1Y</button>
+      <button type="button" class="secondary" data-range="0">All</button></div>
+    {{if .R.Run}}<div class="grp"><span class="muted">Show</span>
+      <label><input type="checkbox" id="show-low" checked> <span class="swing-low">lows</span></label>
+      <label><input type="checkbox" id="show-high" checked> <span class="swing-high">highs</span></label>
+      {{if .R.Snap.Strategy}}<label><input type="checkbox" id="show-signal" checked> <span class="sig">signals</span></label>{{end}}
+      {{if .R.M}}<label><input type="checkbox" id="show-entry" checked> <span class="entry">entries</span></label>
+      <label><input type="checkbox" id="show-exit" checked> <span class="exit">exits</span></label>{{end}}</div>{{end}}
+    <div class="grp"><span class="muted">Times</span>
+      <select id="tz"><option value="source">{{.D.SourceTZ}}</option><option value="utc">UTC</option></select></div>
+    <div class="grp"><span class="muted">Replay</span>
+      <button type="button" class="secondary" id="rp-back" title="one candle back">◀︎|</button>
+      <button type="button" id="rp-play" title="play / pause">▶︎ Play</button>
+      <button type="button" class="secondary" id="rp-step" title="one candle forward">|▶︎</button>
+      <select id="rp-speed" title="candles per second"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option><option>50</option><option>100</option></select><span class="muted">/s</span>
+      <button type="button" class="secondary" id="rp-exit" title="show everything">Show all</button>
+      <span class="replay-pos muted" id="rp-pos"></span></div>
+  </div>
+  <div class="chart-wrap">
+    <div id="chart"
+      data-candles="/ui/datasets/{{.D.ID}}/candles.json{{if .R.Run}}?run={{.R.ID}}{{end}}"
+      {{if .R.Run}}data-events="/ui/runs/{{.R.ID}}/events.json" data-before="{{.R.Snap.Swing.Before}}" data-after="{{.R.Snap.Swing.After}}" data-method="{{.R.Snap.Swing.Method}}"{{end}}
+      data-tz="{{.D.SourceTZ}}" data-interval="{{.D.Interval}}"></div>
+    <aside>
+      <h3>Details</h3>
+      <div id="details" class="muted">Click a candle or a marker. Replay starts at the left edge of the visible chart; a swing, signal or trade appears only when replay reaches the candle on which it became known.</div>
+    </aside>
+  </div>
+</section>
+{{if .R.Run}}
+<section class="card lists">
+  {{if .R.M}}<div><h2>Trades</h2><div id="trade-list" class="pick-list"></div></div>{{end}}
+  {{if .R.Snap.Strategy}}<div><h2>Signals</h2><div id="signal-list" class="pick-list"></div></div>{{end}}
+  <div><h2>Swings</h2><div id="swing-list" class="pick-list"></div></div>
+</section>
+<p class="muted">Click a row to locate it on the chart.</p>
+{{end}}
+<script src="/static/lightweight-charts.standalone.production.js"></script>
+<script src="/static/chart.js"></script>
+{{end}}

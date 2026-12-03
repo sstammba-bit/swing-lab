@@ -22,6 +22,7 @@ import (
 	// Installed connector types (each registers itself).
 	_ "swing-lab/internal/connector/file"
 	_ "swing-lab/internal/connector/pgsource"
+	_ "swing-lab/internal/strategy/higherswinglow"
 
 	"swing-lab/internal/db"
 	"swing-lab/internal/secret"
