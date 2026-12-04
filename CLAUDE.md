@@ -57,7 +57,10 @@ Separate from market-history (stack copied from it, nothing shared).
   `SL_SECRET_KEY`; without it they can't be saved. Never log them.
 - **Users**: the Gate does the login but doesn't forward the username;
   `SL_USER_HEADER` (off) / `SL_DEFAULT_USER` (`sam`) decide `created_by`.
-  Until the Gate forwards it, every request is `sam`.
+  Since groundstation TASK-014 the Gate sends `X-Remote-User` + `X-Gate-Auth`
+  (secret); test runs with `SL_USER_HEADER=X-Remote-User` and
+  `SL_GATE_SECRET` (= the gate host's `userSecret`), so the header is only
+  believed with the right secret. Home-network requests (no login) = `sam`.
 - **Sharing** (TASK-005): `datasets.visibility` private | all. Others see a
   shared dataset, chart it and run their own analyses; only the owner adds
   data, changes sharing or deletes it. Runs follow their dataset's sharing;

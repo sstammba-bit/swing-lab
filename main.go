@@ -69,7 +69,11 @@ func main() {
 	})
 	ui.New(st).Register(mux)
 
-	users := &user.Resolver{Header: os.Getenv("SL_USER_HEADER"), Default: envOr("SL_DEFAULT_USER", "sam"), Ensure: st.EnsureUser}
+	users := &user.Resolver{Header: os.Getenv("SL_USER_HEADER"), Secret: os.Getenv("SL_GATE_SECRET"),
+		Default: envOr("SL_DEFAULT_USER", "sam"), Ensure: st.EnsureUser}
+	if users.Header != "" && users.Secret == "" {
+		log.Printf("warning: %s is trusted without SL_GATE_SECRET", users.Header)
+	}
 	srv := &http.Server{Addr: *addr, Handler: ui.RejectCrossSite(users.Middleware(mux)),
 		ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("swing-lab listening on %s", *addr)

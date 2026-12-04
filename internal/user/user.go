@@ -1,11 +1,14 @@
 // Package user tells who is making a request. The Remote Access Gate does
-// the login but does not (yet) pass the username on, so the name comes
-// from a header only when one is configured (SL_USER_HEADER, for when the
-// Gate forwards it) and is otherwise the configured default user.
+// the login and passes the user's name on (groundstation TASK-014) in a
+// header (SL_USER_HEADER, X-Remote-User) together with a secret
+// (X-Gate-Auth = SL_GATE_SECRET) proving it comes from the gate. Without a
+// trusted name — no header, wrong secret, or a request let in without login
+// from the home network — the configured default user is used.
 package user
 
 import (
 	"context"
+	"crypto/subtle"
 	"log"
 	"net/http"
 	"regexp"
@@ -16,6 +19,7 @@ type ctxKey struct{}
 
 type Resolver struct {
 	Header  string // e.g. X-Remote-User; empty = don't read a header
+	Secret  string // expected X-Gate-Auth value; empty = trust Header without proof
 	Default string
 	Ensure  func(ctx context.Context, username string) error
 
@@ -30,7 +34,7 @@ var valid = regexp.MustCompile(`^[A-Za-z0-9._@-]{1,64}$`)
 func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := rs.Default
-		if rs.Header != "" {
+		if rs.Header != "" && rs.fromGate(r) {
 			if h := r.Header.Get(rs.Header); valid.MatchString(h) {
 				name = h
 			}
@@ -53,6 +57,17 @@ func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, name)))
 	})
+}
+
+// AuthHeader carries the gate's secret.
+const AuthHeader = "X-Gate-Auth"
+
+// fromGate tells whether the request proves it passed the gate.
+func (rs *Resolver) fromGate(r *http.Request) bool {
+	if rs.Secret == "" {
+		return true
+	}
+	return subtle.ConstantTimeCompare([]byte(r.Header.Get(AuthHeader)), []byte(rs.Secret)) == 1
 }
 
 // Name returns the request's username.
