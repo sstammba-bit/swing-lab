@@ -85,7 +85,7 @@ func envOr(k, def string) string {
 
 func printStatus(st *store.Store) error {
 	ctx := context.Background()
-	cfgs, err := st.ConnectorConfigs(ctx)
+	cfgs, err := st.ConnectorConfigs(ctx, store.Everyone)
 	if err != nil {
 		return err
 	}
@@ -103,7 +103,7 @@ func printStatus(st *store.Store) error {
 		}
 		fmt.Printf("  %-30s %-10s %-18s %d dataset(s)\n", c.Name, c.Type, state, c.Datasets)
 	}
-	ds, err := st.Datasets(ctx)
+	ds, err := st.Datasets(ctx, store.Everyone)
 	if err != nil {
 		return err
 	}

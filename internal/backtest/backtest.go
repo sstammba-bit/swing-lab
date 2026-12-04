@@ -56,29 +56,29 @@ func yesNo() []schema.Option { return []schema.Option{schema.O("yes", "yes"), sc
 func Fields() []schema.Field {
 	ge, gx, gc := "Entry (§17)", "Exit (§17) — first one hit wins; 0 = off; end of data always closes", "Capital and costs (§18)"
 	return []schema.Field{
-		{Name: "entry", Label: "Enter at", Kind: schema.Select, Default: "next_open", Group: ge, Options: []schema.Option{
+		{Name: "entry", Help: "When a position is bought after a signal: at the next candle's open (realistic default), at the close of the signal candle, or when the price breaks above the high of the S2 candle.", Label: "Enter at", Kind: schema.Select, Default: "next_open", Group: ge, Options: []schema.Option{
 			schema.O("next_open", "open of the candle after the signal"),
 			schema.O("confirm_close", "close of the signal (confirmation) candle"),
 			schema.O("break_above", "break above the S2 candle high")}},
-		{Name: "entry_within", Label: "Break above: wait at most (candles)", Kind: schema.Number, Default: "5", Group: ge},
+		{Name: "entry_within", Help: "'Break above' entry only: the signal expires if the price hasn't broken above the level within this many candles.", Label: "Break above: wait at most (candles)", Kind: schema.Number, Default: "5", Group: ge},
 		{Name: "exit_swing_high", Label: "Exit at the next confirmed swing high", Kind: schema.Select, Default: "yes", Options: yesNo(), Group: gx,
-			Help: "at the close of the candle that confirms it"},
-		{Name: "target_pct", Label: "Target (% above entry)", Kind: schema.Number, Default: "0", Group: gx},
-		{Name: "stop_pct", Label: "Stop loss (% below entry)", Kind: schema.Number, Default: "0", Group: gx},
-		{Name: "trailing_pct", Label: "Trailing stop (% below highest high)", Kind: schema.Number, Default: "0", Group: gx},
-		{Name: "max_candles", Label: "Max candles in the trade", Kind: schema.Number, Default: "0", Group: gx},
-		{Name: "capital", Label: "Initial capital", Kind: schema.Number, Default: "10000", Group: gc},
-		{Name: "sizing", Label: "Position size", Kind: schema.Select, Default: "pct", Group: gc,
+			Help: "Sell at the close of the candle that confirms the next swing high after the entry (swing highs formed before the entry are ignored)."},
+		{Name: "target_pct", Help: "Take profit when the price rises this % above the entry price. 0 = off.", Label: "Target (% above entry)", Kind: schema.Number, Default: "0", Group: gx},
+		{Name: "stop_pct", Help: "Stop loss when the price falls this % below the entry price. 0 = off. If stop and target are both touched in one candle, the stop is assumed first.", Label: "Stop loss (% below entry)", Kind: schema.Number, Default: "0", Group: gx},
+		{Name: "trailing_pct", Help: "Sell when the price falls this % below the highest high since entry. 0 = off.", Label: "Trailing stop (% below highest high)", Kind: schema.Number, Default: "0", Group: gx},
+		{Name: "max_candles", Help: "Sell at the close after this many candles in the trade. 0 = no limit.", Label: "Max candles in the trade", Kind: schema.Number, Default: "0", Group: gx},
+		{Name: "capital", Help: "Money available at the start of the backtest.", Label: "Initial capital", Kind: schema.Number, Default: "10000", Group: gc},
+		{Name: "sizing", Help: "Size each position as a % of the current capital, or as a fixed number of units.", Label: "Position size", Kind: schema.Select, Default: "pct", Group: gc,
 			Options: []schema.Option{schema.O("pct", "% of capital"), schema.O("qty", "fixed quantity")}},
-		{Name: "size_pct", Label: "% of capital per position", Kind: schema.Number, Default: "100", Group: gc},
-		{Name: "quantity", Label: "Fixed quantity", Kind: schema.Number, Default: "1", Group: gc},
-		{Name: "fee_pct", Label: "Fee per side (% of value)", Kind: schema.Number, Default: "0.05", Group: gc},
-		{Name: "fee_fixed", Label: "Fee per side (fixed)", Kind: schema.Number, Default: "0", Group: gc},
-		{Name: "spread", Label: "Spread (price units)", Kind: schema.Number, Default: "0", Group: gc, Help: "half paid on entry, half on exit"},
-		{Name: "slippage_pct", Label: "Slippage per side (%)", Kind: schema.Number, Default: "0.02", Group: gc},
-		{Name: "max_positions", Label: "Max simultaneous positions", Kind: schema.Number, Default: "1", Group: gc},
+		{Name: "size_pct", Help: "With '% of capital': the share of current capital put into each position (100 = all of it).", Label: "% of capital per position", Kind: schema.Number, Default: "100", Group: gc},
+		{Name: "quantity", Help: "With 'fixed quantity': the number of units bought per trade.", Label: "Fixed quantity", Kind: schema.Number, Default: "1", Group: gc},
+		{Name: "fee_pct", Help: "Commission per buy and per sell, as a % of the traded value (0.05 = 0.05 %).", Label: "Fee per side (% of value)", Kind: schema.Number, Default: "0.05", Group: gc},
+		{Name: "fee_fixed", Help: "Fixed commission per buy and per sell, in money.", Label: "Fee per side (fixed)", Kind: schema.Number, Default: "0", Group: gc},
+		{Name: "spread", Label: "Spread (price units)", Kind: schema.Number, Default: "0", Group: gc, Help: "Difference between buy and sell price, in price units; half is paid on entry, half on exit."},
+		{Name: "slippage_pct", Help: "Extra price movement against you on each fill, in % (buys a bit higher, sells a bit lower).", Label: "Slippage per side (%)", Kind: schema.Number, Default: "0.02", Group: gc},
+		{Name: "max_positions", Help: "How many positions may be open at once. Signals arriving when this limit is reached are skipped.", Label: "Max simultaneous positions", Kind: schema.Number, Default: "1", Group: gc},
 		{Name: "direction", Label: "Positions", Kind: schema.Select, Default: "long", Group: gc,
-			Options: []schema.Option{schema.O("long", "long only")}, Help: "short and both come later"},
+			Options: []schema.Option{schema.O("long", "long only")}, Help: "Long only in this version: buy on signals, sell on exits. Short positions come later."},
 	}
 }
 

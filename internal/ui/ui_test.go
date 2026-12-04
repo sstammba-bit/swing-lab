@@ -20,17 +20,25 @@ import (
 )
 
 type client struct {
-	st  *store.Store
-	t   *testing.T
-	srv *httptest.Server
-	c   *http.Client
+	st   *store.Store
+	t    *testing.T
+	srv  *httptest.Server
+	c    *http.Client
+	user string // sent as X-Test-User; empty = the default user
+}
+
+// as returns a client acting as another user on the same server.
+func (c *client) as(user string) *client {
+	cp := *c
+	cp.user = user
+	return &cp
 }
 
 func newClient(t *testing.T) *client {
 	st, _ := testutil.Store(t)
 	mux := http.NewServeMux()
 	ui.New(st).Register(mux)
-	users := &user.Resolver{Default: testutil.User, Ensure: st.EnsureUser}
+	users := &user.Resolver{Header: "X-Test-User", Default: testutil.User, Ensure: st.EnsureUser}
 	srv := httptest.NewServer(ui.RejectCrossSite(users.Middleware(mux)))
 	t.Cleanup(srv.Close)
 	return &client{st: st, t: t, srv: srv, c: &http.Client{}}
@@ -38,16 +46,34 @@ func newClient(t *testing.T) *client {
 
 func (c *client) do(req *http.Request) (string, string) {
 	c.t.Helper()
-	res, err := c.c.Do(req)
+	body, loc, status := c.try(req)
+	if status >= 400 {
+		c.t.Fatalf("%s %s: %d %s", req.Method, req.URL.Path, status, body)
+	}
+	return body, loc
+}
+
+// try sends a request and returns the body, final URL and status.
+func (c *client) try(req *http.Request) (string, string, int) {
+	c.t.Helper()
+	if c.user != "" {
+		req.Header.Set("X-Test-User", c.user)
+	}
+	// Redirects keep the user header.
+	cl := *c.c
+	cl.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if c.user != "" {
+			r.Header.Set("X-Test-User", c.user)
+		}
+		return nil
+	}
+	res, err := cl.Do(req)
 	if err != nil {
 		c.t.Fatal(err)
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
-	if res.StatusCode >= 400 {
-		c.t.Fatalf("%s %s: %d %s", req.Method, req.URL.Path, res.StatusCode, b)
-	}
-	return string(b), res.Request.URL.String()
+	return string(b), res.Request.URL.String(), res.StatusCode
 }
 
 func (c *client) get(path string) (string, string) {

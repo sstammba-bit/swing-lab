@@ -27,14 +27,23 @@ type AnalysisConfig struct {
 
 // SaveAnalysisConfig creates or replaces the configuration with this name.
 // Runs keep their own snapshot, so replacing one never changes a result.
+// Configurations are visible to all users, but only their creator can
+// replace or delete one.
 func (s *Store) SaveAnalysisConfig(ctx context.Context, name string, cfg any, user string) error {
 	b, err := json.Marshal(cfg)
 	if err != nil {
 		return err
 	}
-	_, err = s.DB.ExecContext(ctx, `INSERT INTO analysis_configs (name, config, created_by) VALUES ($1, $2, $3)
-		ON CONFLICT (name) DO UPDATE SET config = EXCLUDED.config, updated_at = now()`, name, b, user)
-	return err
+	res, err := s.DB.ExecContext(ctx, `INSERT INTO analysis_configs (name, config, created_by) VALUES ($1, $2, $3)
+		ON CONFLICT (name) DO UPDATE SET config = EXCLUDED.config, updated_at = now()
+		WHERE analysis_configs.created_by = EXCLUDED.created_by`, name, b, user)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("the configuration name %q is used by another user; choose another name", name)
+	}
+	return nil
 }
 
 func (s *Store) AnalysisConfigs(ctx context.Context) ([]*AnalysisConfig, error) {
@@ -54,8 +63,9 @@ func (s *Store) AnalysisConfigs(ctx context.Context) ([]*AnalysisConfig, error) 
 	return out, rows.Err()
 }
 
-func (s *Store) DeleteAnalysisConfig(ctx context.Context, id int64) error {
-	return one(s.DB.ExecContext(ctx, `DELETE FROM analysis_configs WHERE id = $1`, id))
+// DeleteAnalysisConfig deletes one of the owner's configurations.
+func (s *Store) DeleteAnalysisConfig(ctx context.Context, id int64, owner string) error {
+	return one(s.DB.ExecContext(ctx, `DELETE FROM analysis_configs WHERE id = $1 AND created_by = $2`, id, owner))
 }
 
 // ---- runs ----

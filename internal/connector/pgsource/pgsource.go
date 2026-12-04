@@ -40,13 +40,13 @@ func (conn) Settings() []schema.Field {
 	const g = "Database"
 	return append([]schema.Field{
 		{Name: "url", Label: "Connection URL", Kind: schema.Secret, Required: true, Group: g,
-			Help: "postgres://user:password@host:5432/dbname?sslmode=require — stored encrypted, never shown again; leave empty to keep the saved one"},
-		{Name: "source", Label: "Read from", Kind: schema.Select, Default: "table", Group: g,
+			Help: "postgres://user:password@host:5432/dbname?sslmode=require. Stored encrypted and never shown again; leave empty to keep the saved one."},
+		{Name: "source", Help: "Read a whole table/view, or the result of your own SELECT query (to filter or join).", Label: "Read from", Kind: schema.Select, Default: "table", Group: g,
 			Options: []schema.Option{schema.O("table", "a table or view"), schema.O("query", "a SELECT query")}},
-		{Name: "table", Label: "Table or view", Kind: schema.Text, Group: g, Help: "e.g. candles or market.ohlc"},
-		{Name: "query", Label: "SELECT query", Kind: schema.TextArea, Group: g, Help: "one SELECT (or WITH … SELECT) statement, no semicolons"},
-		{Name: "timeout_s", Label: "Statement timeout (seconds)", Kind: schema.Number, Default: "60", Group: g},
-		{Name: "row_limit", Label: "Row limit", Kind: schema.Number, Default: "2000000", Group: g, Help: "a load with more rows is refused"},
+		{Name: "table", Label: "Table or view", Kind: schema.Text, Group: g, Help: "Table or view name, optionally with schema, e.g. candles or market.ohlc."},
+		{Name: "query", Label: "SELECT query", Kind: schema.TextArea, Group: g, Help: "One SELECT (or WITH … SELECT) statement without semicolons. Its columns are then mapped like a table's."},
+		{Name: "timeout_s", Help: "The database stops a query that runs longer than this.", Label: "Statement timeout (seconds)", Kind: schema.Number, Default: "60", Group: g},
+		{Name: "row_limit", Label: "Row limit", Kind: schema.Number, Default: "2000000", Group: g, Help: "Safety limit: a load returning more rows is refused instead of filling memory."},
 	}, tabular.Fields()...)
 }
 

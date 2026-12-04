@@ -1,6 +1,6 @@
 {{/* One settings input; data from the "field" func. Inputs are named s_<field>. */}}
 {{define "field"}}{{$f := .F}}
-<label>{{$f.Label}}{{if $f.Required}} *{{end}}
+<label><span class="lbl">{{$f.Label}}{{if $f.Required}} *{{end}} {{tip $f.Help}}</span>
   {{if eq (print $f.Kind) "select"}}
     <select name="s_{{$f.Name}}">{{range $f.Options}}<option value="{{.Value}}"{{if eq .Value $.Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
   {{else if eq (print $f.Kind) "column"}}
@@ -21,7 +21,6 @@
   {{else}}
     <input name="s_{{$f.Name}}" value="{{.Value}}">
   {{end}}
-  {{if $f.Help}}<small>{{$f.Help}}</small>{{end}}
 </label>
 {{end}}
 
@@ -66,12 +65,33 @@
 
 {{/* A strategy or backtest parameter; data from the "param" func. */}}
 {{define "param"}}{{$f := .F}}
-<label>{{$f.Label}}
+<label><span class="lbl">{{$f.Label}} {{tip $f.Help}}</span>
   {{if eq (print $f.Kind) "select"}}
     <select name="{{.Name}}">{{range $f.Options}}<option value="{{.Value}}"{{if eq .Value $.Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
   {{else}}
     <input type="number" step="any" min="0" name="{{.Name}}" value="{{.Value}}">
   {{end}}
-  {{if $f.Help}}<small>{{$f.Help}}</small>{{end}}
 </label>
 {{end}}
+
+{{/* "How to use this page" box; help.js remembers when it was closed. */}}
+{{define "howto"}}{{with howto .HelpKey}}
+<details class="howto" data-howto="{{.Key}}" open>
+  <summary>How to use this page</summary>
+  <p>{{.Intro}}</p>
+  <ol>{{range .Steps}}<li>{{.}}</li>{{end}}</ol>
+  <p class="muted"><a href="/ui/help#{{.Key}}">All help, glossary and settings reference →</a> · ⓘ = hover or tap for an explanation</p>
+</details>
+{{end}}{{end}}
+
+{{/* Sharing of a dataset: a dropdown for its owner, text for others. Data: dict D, User, Back. */}}
+{{define "sharing"}}{{if eq .D.CreatedBy .User}}
+<form method="post" action="/ui/datasets/{{.D.ID}}/sharing" class="inline">
+  <input type="hidden" name="back" value="{{.Back}}">
+  <select name="visibility" class="sharing" onchange="this.form.submit()" aria-label="Sharing of {{.D.Name}}">
+    <option value="private"{{if not .D.Shared}} selected{{end}}>Private</option>
+    <option value="all"{{if .D.Shared}} selected{{end}}>All users</option>
+  </select>
+  <noscript><button class="link">save</button></noscript>
+</form>
+{{else}}{{if .D.Shared}}All users{{else}}Private{{end}}{{end}}{{end}}

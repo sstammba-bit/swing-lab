@@ -1,0 +1,36 @@
+{{define "content"}}
+<section class="card">
+  <h2>Help</h2>
+  <p>swing-lab loads candles, finds swing highs and lows, turns them into strategy signals and backtests them — without ever using information before it was known. Typical path:</p>
+  <ol>
+    <li><a href="/ui/connectors">Connectors</a>: describe your source once (e.g. an Excel layout).</li>
+    <li>Import a file with it: check the validation report, save the dataset.</li>
+    <li>Open the dataset on the <a href="/">Datasets</a> page, set the swing settings (and optionally a strategy and a backtest), Run.</li>
+    <li>Study the run: results, trades, signals, swings, and the chart with replay. Run again with other settings and compare them on the dataset page.</li>
+  </ol>
+  <p class="muted">Contents: {{range $i, $s := .Sections}}{{if $i}} · {{end}}<a href="#{{.Key}}">{{.Title}}</a>{{end}} · <a href="#glossary">Glossary</a> · <a href="#settings">Settings reference</a></p>
+</section>
+
+{{range .Sections}}
+<section class="card help-section" id="{{.Key}}">
+  <h2>{{.Title}}</h2>
+  <p>{{.Intro}}</p>
+  <ol>{{range .Steps}}<li>{{.}}</li>{{end}}</ol>
+</section>
+{{end}}
+
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="glossary">{{range .Glossary}}<dt>{{.Term}}</dt><dd>{{.Text}}</dd>{{end}}</dl>
+</section>
+
+<section class="card" id="settings">
+  <h2>Settings reference</h2>
+  <h3>Swing detection</h3>
+  <dl class="glossary">{{range .Swing}}<dt>{{.Term}}</dt><dd>{{.Text}}</dd>{{end}}</dl>
+  {{range .Reference}}
+  <h3>{{.Title}}</h3>
+  <dl class="glossary">{{range .Fields}}<dt>{{.Label}}{{if .Default}} <span class="muted">(default {{.Default}})</span>{{end}}</dt><dd>{{.Help}}</dd>{{end}}</dl>
+  {{end}}
+</section>
+{{end}}

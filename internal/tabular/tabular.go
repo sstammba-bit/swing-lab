@@ -123,22 +123,22 @@ func intervalOptions() []schema.Option {
 func Fields() []schema.Field {
 	const m, f = "Column mapping", "Format"
 	return []schema.Field{
-		{Name: "col_timestamp", Label: "Timestamp column", Kind: schema.Column, Required: true, Group: m, Help: "date or date + time"},
-		{Name: "col_time", Label: "Separate time column", Kind: schema.Column, Group: m, Help: "only if the time of day is in its own column"},
-		{Name: "col_open", Label: "Open column", Kind: schema.Column, Required: true, Group: m},
-		{Name: "col_high", Label: "High column", Kind: schema.Column, Required: true, Group: m},
-		{Name: "col_low", Label: "Low column", Kind: schema.Column, Required: true, Group: m},
-		{Name: "col_close", Label: "Close column", Kind: schema.Column, Required: true, Group: m},
-		{Name: "col_volume", Label: "Volume column", Kind: schema.Column, Group: m, Help: "optional"},
-		{Name: "col_instrument", Label: "Instrument column", Kind: schema.Column, Group: m, Help: "if the source holds several instruments"},
-		{Name: "instrument", Label: "Instrument", Kind: schema.Text, Group: m, Help: "name to use when there is no instrument column, e.g. BTCUSDT"},
-		{Name: "asset_type", Label: "Asset type", Kind: schema.Select, Options: AssetTypes, Default: "other", Group: f},
-		{Name: "interval", Label: "Candle interval", Kind: schema.Select, Options: intervalOptions(), Default: "1d", Required: true, Group: f},
-		{Name: "time_format", Label: "Date format", Kind: schema.Select, Options: TimeFormats, Default: "auto", Group: f},
-		{Name: "time_marks", Label: "Timestamp marks the candle's", Kind: schema.Select, Options: []schema.Option{schema.O("start", "start (open time)"), schema.O("end", "end (close time)")}, Default: "start", Group: f},
-		{Name: "timezone", Label: "Source timezone", Kind: schema.Text, Default: "UTC", Group: f, Help: "IANA name, e.g. UTC, Europe/Zurich, America/New_York; used for timestamps without an offset"},
-		{Name: "decimal", Label: "Decimal separator", Kind: schema.Select, Options: []schema.Option{schema.O(".", ". (1,234.56)"), schema.O(",", ", (1.234,56)")}, Default: ".", Group: f},
-		{Name: "duplicates", Label: "Duplicate candles", Kind: schema.Select, Options: []schema.Option{schema.O("reject", "reject the import"), schema.O("first", "keep the first"), schema.O("last", "keep the last")}, Default: "reject", Group: f},
+		{Name: "col_timestamp", Label: "Timestamp column", Kind: schema.Column, Required: true, Group: m, Help: "Column with the candle's date, or date and time. Pick it from the list (filled from the file's titles)."},
+		{Name: "col_time", Label: "Separate time column", Kind: schema.Column, Group: m, Help: "Only when the time of day is in its own column, separate from the date."},
+		{Name: "col_open", Help: "Column with the opening price of each candle.", Label: "Open column", Kind: schema.Column, Required: true, Group: m},
+		{Name: "col_high", Help: "Column with the highest price of each candle.", Label: "High column", Kind: schema.Column, Required: true, Group: m},
+		{Name: "col_low", Help: "Column with the lowest price of each candle.", Label: "Low column", Kind: schema.Column, Required: true, Group: m},
+		{Name: "col_close", Help: "Column with the closing price of each candle.", Label: "Close column", Kind: schema.Column, Required: true, Group: m},
+		{Name: "col_volume", Label: "Volume column", Kind: schema.Column, Group: m, Help: "Optional. Column with the traded volume; leave empty if there is none. Needed only for the strategy's minimum-volume rule."},
+		{Name: "col_instrument", Label: "Instrument column", Kind: schema.Column, Group: m, Help: "Only when one file holds several instruments (e.g. a 'symbol' column): one dataset is created per instrument."},
+		{Name: "instrument", Label: "Instrument", Kind: schema.Text, Group: m, Help: "Name of the instrument when there is no instrument column, e.g. ES, RTY or BTCUSDT. Shown in lists, charts and exports."},
+		{Name: "asset_type", Help: "What the instrument is (index, crypto, fx …). Used for display and filtering only.", Label: "Asset type", Kind: schema.Select, Options: AssetTypes, Default: "other", Group: f},
+		{Name: "interval", Help: "Length of one candle, e.g. 1d for daily data. The validation report warns when the timestamps don't fit this interval.", Label: "Candle interval", Kind: schema.Select, Options: intervalOptions(), Default: "1d", Required: true, Group: f},
+		{Name: "time_format", Help: "How dates are written in the source. Auto-detect handles ISO dates, Excel dates and unix times; choose a format when days and months could be mixed up (e.g. 03/04/2024).", Label: "Date format", Kind: schema.Select, Options: TimeFormats, Default: "auto", Group: f},
+		{Name: "time_marks", Help: "Whether the timestamp is the candle's start (most sources, e.g. a daily date) or its end (close time).", Label: "Timestamp marks the candle's", Kind: schema.Select, Options: []schema.Option{schema.O("start", "start (open time)"), schema.O("end", "end (close time)")}, Default: "start", Group: f},
+		{Name: "timezone", Label: "Source timezone", Kind: schema.Text, Default: "UTC", Group: f, Help: "Timezone of timestamps without an offset, as an IANA name: UTC, Europe/Zurich, America/New_York … Daily US futures data: America/New_York. Times are stored in UTC and shown in this zone."},
+		{Name: "decimal", Help: "Character before the decimals in the source: 1234.56 (point) or 1234,56 (comma). Excel numbers are read correctly either way.", Label: "Decimal separator", Kind: schema.Select, Options: []schema.Option{schema.O(".", ". (1,234.56)"), schema.O(",", ", (1.234,56)")}, Default: ".", Group: f},
+		{Name: "duplicates", Help: "What to do when two rows have the same timestamp: refuse the import (safest), or keep the first or the last one.", Label: "Duplicate candles", Kind: schema.Select, Options: []schema.Option{schema.O("reject", "reject the import"), schema.O("first", "keep the first"), schema.O("last", "keep the last")}, Default: "reject", Group: f},
 	}
 }
 

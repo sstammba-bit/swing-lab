@@ -3,10 +3,10 @@
   <h2>Analysis configurations</h2>
   <p class="muted">Saved from the "Analyse swings" form on a dataset page. Runs keep their own copy, so changing or deleting a configuration never changes a result.</p>
   <div class="scroll"><table>
-    <tr><th>Name</th><th>Settings</th><th>By</th><th>Updated</th><th></th></tr>
+    <tr><th>Name</th><th>Settings {{hint "cf.settings"}}</th><th>By {{hint "cf.by"}}</th><th>Updated</th><th></th></tr>
     {{range .Configs}}
     <tr><td>{{.Name}}</td><td>{{.Summary}}</td><td>{{.CreatedBy}}</td><td>{{ts .UpdatedAt}}</td>
-      <td><form method="post" action="/ui/configs/{{.ID}}/delete"><button class="link">delete</button></form></td></tr>
+      <td>{{if eq .CreatedBy $.User}}<form method="post" action="/ui/configs/{{.ID}}/delete"><button class="link">delete</button></form>{{end}}</td></tr>
     {{else}}<tr><td colspan="5" class="muted">None yet.</td></tr>{{end}}
   </table></div>
 </section>

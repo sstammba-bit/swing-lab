@@ -138,11 +138,11 @@ func specFromForm(r *http.Request) (runner.Spec, error) {
 }
 
 func (u *UI) analyse(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
 		return
 	}
+	id := d.ID
 	self := "/ui/datasets/" + r.PathValue("id")
 	spec, err := specFromForm(r)
 	if err != nil {
@@ -193,6 +193,9 @@ func (u *UI) loadRun(w http.ResponseWriter, r *http.Request) (runView, *store.Da
 		return runView{}, nil, false
 	}
 	d, err := u.st.Dataset(r.Context(), run.DatasetID)
+	if err == nil && !d.VisibleTo(me(r)) { // runs follow their dataset's sharing
+		err = notFound("run", id)
+	}
 	if err != nil {
 		u.fail(w, err)
 		return runView{}, nil, false
@@ -227,6 +230,10 @@ func (u *UI) run(w http.ResponseWriter, r *http.Request) {
 func (u *UI) deleteRun(w http.ResponseWriter, r *http.Request) {
 	v, d, ok := u.loadRun(w, r)
 	if !ok {
+		return
+	}
+	if v.CreatedBy != me(r) {
+		back(w, r, "/ui/runs/"+r.PathValue("id"), "", errors.New("only the run's creator ("+v.CreatedBy+") can delete it"))
 		return
 	}
 	if r.FormValue("confirm") != "yes" {
@@ -272,14 +279,8 @@ func (u *UI) chartRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func (u *UI) chartDataset(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	d, err := u.st.Dataset(r.Context(), id)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
 		return
 	}
 	u.render(w, r, "chart", map[string]any{"D": d, "R": runView{}})
@@ -304,14 +305,8 @@ type candleJSON struct {
 // candlesJSON serves a dataset's candles for the chart; with ?run= only
 // the candles that run processed (its period).
 func (u *UI) candlesJSON(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	d, err := u.st.Dataset(r.Context(), id)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
 		return
 	}
 	cs, err := u.st.Candles(r.Context(), d, 0, 0)
@@ -393,5 +388,9 @@ func (u *UI) deleteConfig(w http.ResponseWriter, r *http.Request) {
 		u.fail(w, err)
 		return
 	}
-	back(w, r, "/ui/configs", "Configuration deleted.", u.st.DeleteAnalysisConfig(r.Context(), id))
+	err = u.st.DeleteAnalysisConfig(r.Context(), id, me(r))
+	if errors.Is(err, store.ErrNotFound) {
+		err = errors.New("only the configuration's creator can delete it")
+	}
+	back(w, r, "/ui/configs", "Configuration deleted.", err)
 }

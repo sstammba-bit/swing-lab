@@ -9,11 +9,14 @@
 <body>
 <header>
   <h1><a href="/">swing-lab</a></h1>
-  <nav><a href="/">Datasets</a> <a href="/ui/connectors">Connectors</a> <a href="/ui/configs">Analysis configs</a></nav>
+  <nav><a href="/"{{if eq .HelpKey "home"}} class="on"{{end}}>Datasets</a> <a href="/ui/connectors"{{if or (eq .HelpKey "connectors") (eq .HelpKey "connector") (eq .HelpKey "import")}} class="on"{{end}}>Connectors</a> <a href="/ui/configs"{{if eq .HelpKey "configs"}} class="on"{{end}}>Analysis configs</a> <a href="/ui/help"{{if eq .HelpKey "help"}} class="on"{{end}}>Help</a>
+    <a href="/ui/help#{{.HelpKey}}" class="help-q" title="Help for this page">?</a></nav>
   <span class="muted user">{{.User}}</span>
 </header>
 {{if .OK}}<p class="flash ok">{{.OK}}</p>{{end}}
 {{if .Err}}<p class="flash err">{{.Err}}</p>{{end}}
+{{template "howto" .}}
 {{template "content" .}}
+<script src="/static/help.js"></script>
 </body>
 </html>{{end}}

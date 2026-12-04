@@ -96,7 +96,7 @@ func TestFileImportSavesDataset(t *testing.T) {
 	if err != nil || !res.Report.OK() || res.Report.Candles() != 48 {
 		t.Fatalf("check: %v %+v", err, res)
 	}
-	if ds, _ := st.Datasets(ctx); len(ds) != 0 {
+	if ds, _ := st.Datasets(ctx, store.Everyone); len(ds) != 0 {
 		t.Fatal("check wrote data")
 	}
 	ids, _, err := importer.Save(ctx, st, req, testutil.User)
@@ -130,7 +130,7 @@ func TestFailingDataIsNotSaved(t *testing.T) {
 	if err == nil || res.Report.OK() {
 		t.Fatal("saved data with errors")
 	}
-	if ds, _ := st.Datasets(ctx); len(ds) != 0 {
+	if ds, _ := st.Datasets(ctx, store.Everyone); len(ds) != 0 {
 		t.Fatal("dataset written")
 	}
 }

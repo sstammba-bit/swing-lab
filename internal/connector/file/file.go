@@ -43,11 +43,11 @@ func (conn) Capabilities() connector.Capabilities {
 func (conn) Settings() []schema.Field {
 	const g = "File"
 	return append([]schema.Field{
-		{Name: "format", Label: "File type", Kind: schema.Select, Default: "auto", Group: g,
+		{Name: "format", Help: "How to read the uploaded file. 'By file name' uses .xlsx for Excel and anything else as CSV/text.", Label: "File type", Kind: schema.Select, Default: "auto", Group: g,
 			Options: []schema.Option{schema.O("auto", "by file name (.xlsx / .csv)"), schema.O("xlsx", "Excel .xlsx"), schema.O("csv", "CSV / text")}},
-		{Name: "sheet", Label: "Worksheet", Kind: schema.Text, Group: g, Help: "Excel only; empty = first sheet"},
-		{Name: "header_row", Label: "Header row", Kind: schema.Number, Default: "1", Group: g, Help: "row number of the column titles; 0 = no titles (columns are A, B, C …)"},
-		{Name: "delimiter", Label: "CSV delimiter", Kind: schema.Select, Default: "auto", Group: g,
+		{Name: "sheet", Label: "Worksheet", Kind: schema.Text, Group: g, Help: "Excel only: the worksheet (tab) to read, e.g. RTY. Empty = the first sheet. The import preview lists the sheets of the file."},
+		{Name: "header_row", Label: "Header row", Kind: schema.Number, Default: "1", Group: g, Help: "Row number of the column titles (usually 1). Data starts on the next row. 0 = the file has no titles; columns are then named A, B, C …"},
+		{Name: "delimiter", Help: "CSV only: the character between values. 'Detect' works for comma, semicolon, tab and pipe.", Label: "CSV delimiter", Kind: schema.Select, Default: "auto", Group: g,
 			Options: []schema.Option{schema.O("auto", "detect"), schema.O(",", ", comma"), schema.O(";", "; semicolon"), schema.O("tab", "tab"), schema.O("|", "| pipe")}},
 	}, tabular.Fields()...)
 }

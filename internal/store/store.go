@@ -68,8 +68,10 @@ func scanConfig(sc interface{ Scan(...any) error }) (*ConnectorConfig, error) {
 	return c, nil
 }
 
-func (s *Store) ConnectorConfigs(ctx context.Context) ([]*ConnectorConfig, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+configCols+` FROM connector_configs c ORDER BY c.name`)
+// ConnectorConfigs lists a user's configurations; they are private to
+// their creator because they can hold passwords (TASK-005).
+func (s *Store) ConnectorConfigs(ctx context.Context, owner string) ([]*ConnectorConfig, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+configCols+` FROM connector_configs c WHERE $1 = '*' OR c.created_by = $1 ORDER BY c.name`, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -143,17 +145,17 @@ func (s *Store) SetConnectorEnabled(ctx context.Context, id int64, enabled bool)
 	return one(s.DB.ExecContext(ctx, `UPDATE connector_configs SET enabled = $2, active = active AND $2, updated_at = now() WHERE id = $1`, id, enabled))
 }
 
-// SetActive makes one enabled configuration the active one.
-func (s *Store) SetActive(ctx context.Context, id int64) error {
+// SetActive makes one enabled configuration the owner's active one.
+func (s *Store) SetActive(ctx context.Context, id int64, owner string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE connector_configs SET active = false WHERE active`); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE connector_configs SET active = false WHERE active AND created_by = $1`, owner); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, `UPDATE connector_configs SET active = true WHERE id = $1 AND enabled`, id)
+	res, err := tx.ExecContext(ctx, `UPDATE connector_configs SET active = true WHERE id = $1 AND enabled AND created_by = $2`, id, owner)
 	if err != nil {
 		return err
 	}
@@ -187,6 +189,7 @@ type Upload struct {
 	ID        int64
 	Filename  string
 	Content   []byte
+	CreatedBy string
 	CreatedAt time.Time
 }
 
@@ -203,8 +206,8 @@ func (s *Store) SaveUpload(ctx context.Context, name string, data []byte, user s
 
 func (s *Store) Upload(ctx context.Context, id int64) (*Upload, error) {
 	u := &Upload{ID: id}
-	err := s.DB.QueryRowContext(ctx, `SELECT filename, content, created_at FROM uploads WHERE id = $1`, id).
-		Scan(&u.Filename, &u.Content, &u.CreatedAt)
+	err := s.DB.QueryRowContext(ctx, `SELECT filename, content, created_by, created_at FROM uploads WHERE id = $1`, id).
+		Scan(&u.Filename, &u.Content, &u.CreatedBy, &u.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("upload %d (uploads are kept for 24 hours — upload the file again): %w", id, ErrNotFound)
 	}
@@ -228,20 +231,40 @@ type Dataset struct {
 	Count             int
 	CreatedBy         string
 	CreatedAt         time.Time
+	Visibility        string // private | all
 }
 
+// Everyone, as a viewer or owner, lists all users' items (admin status
+// output only; it is not a valid username).
+const Everyone = "*"
+
+// Visibility values of a dataset.
+const (
+	Private  = "private"
+	AllUsers = "all"
+)
+
+// VisibleTo tells whether a user may see the dataset.
+func (d *Dataset) VisibleTo(user string) bool { return d.Visibility == AllUsers || d.CreatedBy == user }
+
+// Shared tells whether the dataset is visible to all users.
+func (d *Dataset) Shared() bool { return d.Visibility == AllUsers }
+
 const datasetCols = `id, name, connector_config_id, source_id, source_name, instrument, asset_type, interval, source_tz,
-	first_start, last_start, candle_count, created_by, created_at`
+	first_start, last_start, candle_count, created_by, created_at, visibility`
 
 func scanDataset(sc interface{ Scan(...any) error }) (*Dataset, error) {
 	d := &Dataset{}
 	err := sc.Scan(&d.ID, &d.Name, &d.ConnectorConfigID, &d.SourceID, &d.SourceName, &d.Instrument, &d.AssetType,
-		&d.Interval, &d.SourceTZ, &d.FirstStart, &d.LastStart, &d.Count, &d.CreatedBy, &d.CreatedAt)
+		&d.Interval, &d.SourceTZ, &d.FirstStart, &d.LastStart, &d.Count, &d.CreatedBy, &d.CreatedAt, &d.Visibility)
 	return d, err
 }
 
-func (s *Store) Datasets(ctx context.Context) ([]*Dataset, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+datasetCols+` FROM datasets ORDER BY created_at DESC, id DESC`)
+// Datasets lists the datasets a user may see: their own and those shared
+// with all users.
+func (s *Store) Datasets(ctx context.Context, viewer string) ([]*Dataset, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+datasetCols+` FROM datasets
+		WHERE $1 = '*' OR visibility = 'all' OR created_by = $1 ORDER BY created_at DESC, id DESC`, viewer)
 	if err != nil {
 		return nil, err
 	}
@@ -267,6 +290,15 @@ func (s *Store) Dataset(ctx context.Context, id int64) (*Dataset, error) {
 
 func (s *Store) DeleteDataset(ctx context.Context, id int64) error {
 	return one(s.DB.ExecContext(ctx, `DELETE FROM datasets WHERE id = $1`, id))
+}
+
+// SetVisibility shares a dataset with all users or makes it private again;
+// only its creator may do so.
+func (s *Store) SetVisibility(ctx context.Context, id int64, owner, visibility string) error {
+	if visibility != Private && visibility != AllUsers {
+		return fmt.Errorf("unknown sharing %q", visibility)
+	}
+	return one(s.DB.ExecContext(ctx, `UPDATE datasets SET visibility = $3 WHERE id = $1 AND created_by = $2`, id, owner, visibility))
 }
 
 type Import struct {
@@ -455,16 +487,16 @@ func (s *Store) Candles(ctx context.Context, d *Dataset, offset, limit int) ([]c
 	return out, rows.Err()
 }
 
-// DatasetsFor lists datasets imported through a configuration (targets for
-// an incremental load).
-func (s *Store) DatasetsFor(ctx context.Context, configID int64) ([]*Dataset, error) {
-	all, err := s.Datasets(ctx)
+// DatasetsFor lists a user's datasets imported through a configuration
+// (targets for an incremental load; only the owner adds data).
+func (s *Store) DatasetsFor(ctx context.Context, configID int64, owner string) ([]*Dataset, error) {
+	all, err := s.Datasets(ctx, owner)
 	if err != nil {
 		return nil, err
 	}
 	var out []*Dataset
 	for _, d := range all {
-		if d.ConnectorConfigID != nil && *d.ConnectorConfigID == configID {
+		if d.CreatedBy == owner && d.ConnectorConfigID != nil && *d.ConnectorConfigID == configID {
 			out = append(out, d)
 		}
 	}

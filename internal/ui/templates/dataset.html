@@ -2,19 +2,20 @@
 <section class="card">
   <h2>{{.D.Name}}</h2>
   <table class="meta">
-    <tr><th>Instrument</th><td>{{.D.Instrument}}</td><th>Asset type</th><td>{{.D.AssetType}}</td></tr>
-    <tr><th>Interval</th><td>{{.D.Interval}}</td><th>Source timezone</th><td>{{.D.SourceTZ}}</td></tr>
-    <tr><th>Candles</th><td>{{.D.Count}}</td><th>Period (UTC)</th><td>{{ts .D.FirstStart}} – {{ts .D.LastStart}}</td></tr>
-    <tr><th>Source</th><td>{{if .D.ConnectorConfigID}}<a href="/ui/connectors/{{.D.ConnectorConfigID}}">{{.D.SourceName}}</a>{{else}}{{.D.SourceName}}{{end}} <span class="muted">({{.D.SourceID}})</span></td><th>Created</th><td>{{ts .D.CreatedAt}} by {{.D.CreatedBy}}</td></tr>
+    <tr><th>Instrument {{hint "ds.instrument"}}</th><td>{{.D.Instrument}}</td><th>Asset type {{hint "ds.asset"}}</th><td>{{.D.AssetType}}</td></tr>
+    <tr><th>Interval {{hint "ds.interval"}}</th><td>{{.D.Interval}}</td><th>Source timezone {{hint "ds.tz"}}</th><td>{{.D.SourceTZ}}</td></tr>
+    <tr><th>Candles {{hint "ds.candles"}}</th><td>{{.D.Count}}</td><th>Period (UTC) {{hint "ds.period"}}</th><td>{{ts .D.FirstStart}} – {{ts .D.LastStart}}</td></tr>
+    <tr><th>Source {{hint "ds.source"}}</th><td>{{if and .D.ConnectorConfigID (eq .D.CreatedBy .User)}}<a href="/ui/connectors/{{.D.ConnectorConfigID}}">{{.D.SourceName}}</a>{{else}}{{.D.SourceName}}{{end}} <span class="muted">({{.D.SourceID}})</span></td><th>Created {{hint "ds.by"}}</th><td>{{ts .D.CreatedAt}} by {{.D.CreatedBy}}</td></tr>
+    <tr><th>Sharing {{hint "ds.sharing"}}</th><td colspan="3">{{template "sharing" (dict "D" .D "User" .User "Back" "")}}</td></tr>
   </table>
-  <p><a href="/ui/datasets/{{.D.ID}}/chart">Chart</a> · <a href="/ui/datasets/{{.D.ID}}/candles.csv">Export candles (CSV)</a></p>
+  <p><a href="/ui/datasets/{{.D.ID}}/chart">Chart</a> {{hint "ds.chart"}} · <a href="/ui/datasets/{{.D.ID}}/candles.csv">Export candles (CSV)</a> {{hint "ds.export"}}</p>
 </section>
 
 <section class="card">
   <h2>Analyse swings · strategy · backtest</h2>
   <form method="post" action="/ui/datasets/{{.D.ID}}/analyse" class="grid" id="analyse">
     {{if .Configs}}
-    <label>Start from a saved configuration
+    <label><span class="lbl">Start from a saved configuration {{hint "an.saved"}}</span>
       <select id="load-config">
         <option value="">—</option>
         {{range .Configs}}<option value="{{printf "%s" .Config}}">{{.Name}} · {{.Summary}}</option>{{end}}
@@ -23,22 +24,20 @@
     {{end}}
     <fieldset><legend>Swing detection (§10)</legend>
       <div class="cols">
-        <label>Method
+        <label><span class="lbl">Method {{hint "an.method"}}</span>
           <select name="method">{{range .Methods}}<option value="{{.}}">{{.}}</option>{{end}}</select>
-          <small>strict: monotonic on both sides · pivot: centre is the extreme of the whole window (ties are not swings)</small>
         </label>
-        <label>Swing types
+        <label><span class="lbl">Swing types {{hint "an.types"}}</span>
           <select name="types"><option value="both">lows and highs</option><option value="low">lows only</option><option value="high">highs only</option></select>
         </label>
-        <label>Candles before <input type="number" name="before" value="5" min="1" max="{{.MaxSide}}" required></label>
-        <label>Candles after <input type="number" name="after" value="5" min="1" max="{{.MaxSide}}" required>
-          <small>a swing is confirmed when the last of these closes</small></label>
-        <label>Price for lows <select name="low_price">{{range .Prices}}<option value="{{.}}"{{if eq . "low"}} selected{{end}}>{{.}}</option>{{end}}</select></label>
-        <label>Price for highs <select name="high_price">{{range .Prices}}<option value="{{.}}"{{if eq . "high"}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+        <label><span class="lbl">Candles before {{hint "an.before"}}</span> <input type="number" name="before" value="5" min="1" max="{{.MaxSide}}" required></label>
+        <label><span class="lbl">Candles after {{hint "an.after"}}</span> <input type="number" name="after" value="5" min="1" max="{{.MaxSide}}" required></label>
+        <label><span class="lbl">Price for lows {{hint "an.low_price"}}</span> <select name="low_price">{{range .Prices}}<option value="{{.}}"{{if eq . "low"}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+        <label><span class="lbl">Price for highs {{hint "an.high_price"}}</span> <select name="high_price">{{range .Prices}}<option value="{{.}}"{{if eq . "high"}} selected{{end}}>{{.}}</option>{{end}}</select></label>
       </div>
     </fieldset>
     <fieldset><legend>Strategy (§12–15) — optional</legend>
-      <label>Strategy
+      <label><span class="lbl">Strategy {{hint "an.strategy"}}</span>
         <select name="strategy" id="strategy"><option value="">none — swings only</option>
           {{range .Strategies}}<option value="{{.Name}}">{{.Label}}</option>{{end}}</select>
       </label>
@@ -50,22 +49,22 @@
       {{end}}
     </fieldset>
     <fieldset id="bt-box"><legend>Backtest (§16–19) — needs a strategy</legend>
-      <label class="check"><input type="checkbox" name="backtest" value="1" id="backtest"> simulate trades from the strategy's signals</label>
+      <label class="check"><input type="checkbox" name="backtest" value="1" id="backtest"> simulate trades from the strategy's signals {{hint "an.backtest"}}</label>
       <div id="bt-params" hidden>
         {{range groups .BacktestFields}}<h3>{{.Name}}</h3><div class="cols">{{range .Fields}}{{template "param" (param . "b_" $.BacktestDefaults)}}{{end}}</div>{{end}}
       </div>
     </fieldset>
-    <fieldset><legend>Period ({{.D.SourceTZ}}, inclusive; empty = whole dataset)</legend>
+    <fieldset><legend>Period ({{.D.SourceTZ}}, inclusive; empty = whole dataset) {{hint "an.period"}}</legend>
       <div class="cols">
         <label>From <input type="date" name="from"></label>
         <label>To <input type="date" name="to"></label>
       </div>
     </fieldset>
     <div class="cols">
-      <label>Run name <input name="run_name" placeholder="optional, e.g. Test A"></label>
-      <label>Save settings as configuration <input name="save_as" placeholder="optional name; same name replaces it"></label>
+      <label><span class="lbl">Run name {{hint "an.run_name"}}</span> <input name="run_name" placeholder="optional, e.g. Test A"></label>
+      <label><span class="lbl">Save settings as configuration {{hint "an.save_as"}}</span> <input name="save_as" placeholder="optional name; same name replaces it"></label>
     </div>
-    <p><button>Run</button></p>
+    <p><button>Run</button> {{hint "an.run"}}</p>
   </form>
   <script>
   (function(){
@@ -102,11 +101,11 @@
 
 <section class="card">
   <h2>Runs</h2>
-  <p class="muted">Each run is stored with its full configuration and never changes; run again with other settings to compare (§22).</p>
+  <p class="muted">Each run is stored with its full configuration and never changes; run again with other settings to compare (§22).{{if .D.Shared}} This dataset is shared: runs of all users are listed; only a run's creator can delete it.{{end}}</p>
   <div class="scroll"><table>
-    <tr><th>Run</th><th>Name</th><th>Method</th><th class="num">Before</th><th class="num">After</th><th>Types</th><th>Prices (low/high)</th><th>Period</th>
-      <th class="num">Candles</th><th class="num">Swing lows</th><th class="num">Swing highs</th><th>Strategy</th><th class="num">Signals</th>
-      <th class="num">Trades</th><th class="num">Win rate</th><th class="num">Net result</th><th class="num">Return</th><th class="num">Max DD</th><th>Created</th><th></th></tr>
+    <tr><th>Run {{hint "runs.run"}}</th><th>Name</th><th>Method {{hint "runs.method"}}</th><th class="num">Before {{hint "runs.before"}}</th><th class="num">After {{hint "runs.after"}}</th><th>Types {{hint "runs.types"}}</th><th>Prices (low/high) {{hint "runs.prices"}}</th><th>Period {{hint "runs.period"}}</th>
+      <th class="num">Candles {{hint "runs.candles"}}</th><th class="num">Swing lows {{hint "runs.lows"}}</th><th class="num">Swing highs {{hint "runs.highs"}}</th><th>Strategy {{hint "an.strategy"}}</th><th class="num">Signals {{hint "runs.signals"}}</th>
+      <th class="num">Trades {{hint "runs.trades"}}</th><th class="num">Win rate {{hint "m.winrate"}}</th><th class="num">Net result {{hint "m.net"}}</th><th class="num">Return {{hint "m.return"}}</th><th class="num">Max DD {{hint "m.maxdd"}}</th><th>Created {{hint "runs.created"}}</th><th></th></tr>
     {{range .Runs}}
     <tr>
       <td><a href="/ui/runs/{{.ID}}">#{{.ID}}</a></td><td>{{.Name}}</td><td>{{.Snap.Swing.Method}}</td>
@@ -125,7 +124,8 @@
 </section>
 
 <section class="card">
-  <h2>Imports</h2>
+  <h2>Imports {{hint "ds.imports"}}</h2>
+  {{if eq .D.CreatedBy .User}}<p class="muted">To add newer candles, import again from the connector's import page. {{hint "ds.import-more"}}</p>{{end}}
   {{range .Imports}}
   <details>
     <summary>{{ts .CreatedAt}} · {{.Mode}} · {{.RowsAdded}} candles · by {{.CreatedBy}}</summary>
@@ -146,12 +146,14 @@
   {{end}}
 </section>
 
+{{if eq .D.CreatedBy .User}}
 <section class="card">
-  <details><summary>Delete dataset</summary>
+  <details><summary>Delete dataset {{hint "ds.delete"}}</summary>
     <form method="post" action="/ui/datasets/{{.D.ID}}/delete" class="row">
       <label><input type="checkbox" name="confirm" value="yes" required> delete {{.D.Name}}, its {{.D.Count}} candles and its {{len .Runs}} runs</label>
       <button class="danger">Delete</button>
     </form>
   </details>
 </section>
+{{end}}
 {{end}}

@@ -2,13 +2,14 @@
 <section class="card">
   <h2>Datasets</h2>
   <div class="scroll"><table>
-    <tr><th>Name</th><th>Instrument</th><th>Interval</th><th>Asset</th><th class="num">Candles</th><th>From (UTC)</th><th>To (UTC)</th><th>Source</th><th>By</th></tr>
+    <tr><th>Name {{hint "ds.name"}}</th><th>Instrument {{hint "ds.instrument"}}</th><th>Interval {{hint "ds.interval"}}</th><th>Asset {{hint "ds.asset"}}</th><th class="num">Candles {{hint "ds.candles"}}</th><th>From (UTC) {{hint "ds.from"}}</th><th>To (UTC) {{hint "ds.to"}}</th><th>Source {{hint "ds.source"}}</th><th>By {{hint "ds.by"}}</th><th>Sharing {{hint "ds.sharing"}}</th></tr>
     {{range .Datasets}}
     <tr>
       <td><a href="/ui/datasets/{{.ID}}">{{.Name}}</a></td><td>{{.Instrument}}</td><td>{{.Interval}}</td><td>{{.AssetType}}</td>
       <td class="num">{{.Count}}</td><td>{{ts .FirstStart}}</td><td>{{ts .LastStart}}</td><td>{{.SourceName}}</td><td>{{.CreatedBy}}</td>
+      <td>{{template "sharing" (dict "D" . "User" $.User "Back" "/")}}</td>
     </tr>
-    {{else}}<tr><td colspan="9" class="muted">No datasets yet. Add a connector, then import data with it.</td></tr>{{end}}
+    {{else}}<tr><td colspan="10" class="muted">No datasets yet. Add a connector, then import data with it.</td></tr>{{end}}
   </table></div>
 </section>
 

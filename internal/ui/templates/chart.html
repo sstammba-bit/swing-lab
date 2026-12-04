@@ -5,20 +5,20 @@
     {{if .R.Snap.Strategy}} · {{.R.StrategyLabel}}: <span class="sig">{{.R.SignalCount}} signals</span>{{end}}
     {{if .R.M}} · <span class="entry">{{.R.M.Trades}} trades</span>, net <span class="{{if neg .R.M.Net}}loss{{else}}gain{{end}}">{{money .R.M.Net}} ({{pct .R.M.ReturnPct}})</span>{{end}}</p>{{end}}
   <div class="toolbar">
-    <div class="grp"><span class="muted">Period</span>
+    <div class="grp"><span class="muted">Period {{hint "ch.period"}}</span>
       <button type="button" class="secondary" data-range="30">1M</button>
       <button type="button" class="secondary" data-range="91">3M</button>
       <button type="button" class="secondary" data-range="365">1Y</button>
       <button type="button" class="secondary" data-range="0">All</button></div>
-    {{if .R.Run}}<div class="grp"><span class="muted">Show</span>
+    {{if .R.Run}}<div class="grp"><span class="muted">Show {{hint "ch.show"}}</span>
       <label><input type="checkbox" id="show-low" checked> <span class="swing-low">lows</span></label>
       <label><input type="checkbox" id="show-high" checked> <span class="swing-high">highs</span></label>
       {{if .R.Snap.Strategy}}<label><input type="checkbox" id="show-signal" checked> <span class="sig">signals</span></label>{{end}}
       {{if .R.M}}<label><input type="checkbox" id="show-entry" checked> <span class="entry">entries</span></label>
       <label><input type="checkbox" id="show-exit" checked> <span class="exit">exits</span></label>{{end}}</div>{{end}}
-    <div class="grp"><span class="muted">Times</span>
+    <div class="grp"><span class="muted">Times {{hint "ch.times"}}</span>
       <select id="tz"><option value="source">{{.D.SourceTZ}}</option><option value="utc">UTC</option></select></div>
-    <div class="grp"><span class="muted">Replay</span>
+    <div class="grp"><span class="muted">Replay {{hint "ch.replay"}}</span>
       <button type="button" class="secondary" id="rp-back" title="one candle back">◀︎|</button>
       <button type="button" id="rp-play" title="play / pause">▶︎ Play</button>
       <button type="button" class="secondary" id="rp-step" title="one candle forward">|▶︎</button>

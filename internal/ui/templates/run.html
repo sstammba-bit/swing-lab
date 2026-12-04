@@ -9,10 +9,10 @@
       <th>Candles</th><td>{{.R.CandleCount}}</td></tr>
     <tr><th>Swing lows</th><td class="swing-low">{{.R.SwingLows}}</td><th>Swing highs</th><td class="swing-high">{{.R.SwingHighs}}</td></tr>
     {{if .R.Snap.Strategy}}<tr><th>Strategy</th><td>{{.R.StrategyLabel}}</td><th>Signals</th><td class="sig">{{.R.SignalCount}}</td></tr>{{end}}
-    <tr><th>Created</th><td>{{ts .R.CreatedAt}} by {{.R.CreatedBy}}</td><th>Config hash</th><td><code>{{.R.ConfigHash}}</code></td></tr>
+    <tr><th>Created {{hint "runs.created"}}</th><td>{{ts .R.CreatedAt}} by {{.R.CreatedBy}}</td><th>Config hash {{hint "run.hash"}}</th><td><code>{{.R.ConfigHash}}</code></td></tr>
   </table>
   <p><a href="/ui/runs/{{.R.ID}}/chart"><strong>Open chart</strong></a> ·
-    Export: <a href="/ui/runs/{{.R.ID}}/run.xlsx">Excel (all)</a> · <a href="/ui/runs/{{.R.ID}}/run.json">JSON (all)</a> ·
+    Export {{hint "run.exports"}}: <a href="/ui/runs/{{.R.ID}}/run.xlsx">Excel (all)</a> · <a href="/ui/runs/{{.R.ID}}/run.json">JSON (all)</a> ·
     {{if .R.M}}<a href="/ui/runs/{{.R.ID}}/trades.csv">trades CSV</a> · {{end}}
     {{if .R.Snap.Strategy}}<a href="/ui/runs/{{.R.ID}}/signals.csv">signals CSV</a> · {{end}}
     <a href="/ui/runs/{{.R.ID}}/swings.csv">swings CSV</a></p>
@@ -30,24 +30,24 @@
 <section class="card">
   <h2>Backtest results (§19)</h2>
   <div class="metrics">
-    <div><span>Net result</span><b class="{{if neg $m.Net}}loss{{else}}gain{{end}}">{{money $m.Net}}</b></div>
-    <div><span>Return</span><b class="{{if neg $m.ReturnPct}}loss{{else}}gain{{end}}">{{pct $m.ReturnPct}}</b></div>
-    <div><span>Final capital</span><b>{{money $m.FinalCapital}}</b><span>from {{money $m.InitialCapital}}</span></div>
-    <div><span>Max drawdown</span><b>{{money $m.MaxDrawdown}}</b><span>{{pct $m.MaxDrawdownPct}}</span></div>
-    <div><span>Trades</span><b>{{$m.Trades}}</b><span>{{$m.Wins}} won · {{$m.Losses}} lost</span></div>
-    <div><span>Win rate</span><b>{{pct $m.WinRate}}</b></div>
-    <div><span>Gross profit</span><b class="gain">{{money $m.GrossProfit}}</b></div>
-    <div><span>Gross loss</span><b class="loss">{{money $m.GrossLoss}}</b></div>
-    <div><span>Avg profit per winning trade</span><b>{{money $m.AvgProfit}}</b></div>
-    <div><span>Avg loss per losing trade</span><b>{{money $m.AvgLoss}}</b></div>
-    <div><span>Signals</span><b>{{$m.Signals}}</b><span>{{$m.SkippedSignals}} skipped · {{$m.ExpiredEntries}} expired · {{$m.UnfilledAtEnd}} unfilled at end</span></div>
-    <div><span>Fees · spread + slippage</span><b>{{money $m.Fees}}</b><span>{{money $m.Slippage}}</span></div>
+    <div><span>Net result {{hint "m.net"}}</span><b class="{{if neg $m.Net}}loss{{else}}gain{{end}}">{{money $m.Net}}</b></div>
+    <div><span>Return {{hint "m.return"}}</span><b class="{{if neg $m.ReturnPct}}loss{{else}}gain{{end}}">{{pct $m.ReturnPct}}</b></div>
+    <div><span>Final capital {{hint "m.final"}}</span><b>{{money $m.FinalCapital}}</b><span>from {{money $m.InitialCapital}}</span></div>
+    <div><span>Max drawdown {{hint "m.maxdd"}}</span><b>{{money $m.MaxDrawdown}}</b><span>{{pct $m.MaxDrawdownPct}}</span></div>
+    <div><span>Trades {{hint "m.trades"}}</span><b>{{$m.Trades}}</b><span>{{$m.Wins}} won · {{$m.Losses}} lost</span></div>
+    <div><span>Win rate {{hint "m.winrate"}}</span><b>{{pct $m.WinRate}}</b></div>
+    <div><span>Gross profit {{hint "m.gross_p"}}</span><b class="gain">{{money $m.GrossProfit}}</b></div>
+    <div><span>Gross loss {{hint "m.gross_l"}}</span><b class="loss">{{money $m.GrossLoss}}</b></div>
+    <div><span>Avg profit per winning trade {{hint "m.avg_p"}}</span><b>{{money $m.AvgProfit}}</b></div>
+    <div><span>Avg loss per losing trade {{hint "m.avg_l"}}</span><b>{{money $m.AvgLoss}}</b></div>
+    <div><span>Signals {{hint "m.signals"}}</span><b>{{$m.Signals}}</b><span>{{$m.SkippedSignals}} skipped · {{$m.ExpiredEntries}} expired · {{$m.UnfilledAtEnd}} unfilled at end</span></div>
+    <div><span>Fees · spread + slippage {{hint "m.costs"}}</span><b>{{money $m.Fees}}</b><span>{{money $m.Slippage}}</span></div>
   </div>
   <p class="muted">Long only. {{$m.SameCandleRule}}. Max drawdown is measured on equity at each candle close. Skipped = max positions reached or not enough cash.</p>
   <h3>Trades</h3>
   <div class="scroll"><table>
-    <tr><th>#</th><th>Entry</th><th class="num">Entry price</th><th>Entry reason</th><th>Exit</th><th class="num">Exit price</th><th>Exit reason</th>
-      <th class="num">Qty</th><th class="num">Fees</th><th class="num">Spread+slip.</th><th class="num">P/L</th><th class="num">Return</th><th class="num">Candles</th></tr>
+    <tr><th>#</th><th>Entry {{hint "tr.entry"}}</th><th class="num">Entry price</th><th>Entry reason {{hint "tr.reason"}}</th><th>Exit {{hint "tr.entry"}}</th><th class="num">Exit price</th><th>Exit reason {{hint "tr.reason"}}</th>
+      <th class="num">Qty {{hint "tr.qty"}}</th><th class="num">Fees {{hint "tr.fees"}}</th><th class="num">Spread+slip. {{hint "tr.slip"}}</th><th class="num">P/L {{hint "tr.pnl"}}</th><th class="num">Return {{hint "tr.return"}}</th><th class="num">Candles {{hint "tr.candles"}}</th></tr>
     {{range .Trades}}
     <tr><td><a href="/ui/runs/{{$.R.ID}}/chart#trade={{.No}}">{{.No}}</a></td><td>{{tz .EntryTime $.D.SourceTZ}}</td><td class="num">{{num .EntryPrice}}</td><td>{{.EntryReason}}</td>
       <td>{{tz .ExitTime $.D.SourceTZ}}</td><td class="num">{{num .ExitPrice}}</td><td>{{.ExitReason}}</td><td class="num">{{num .Quantity}}</td>
@@ -63,7 +63,7 @@
 <section class="card">
   <h2>Signals (§15)</h2>
   <div class="scroll"><table>
-    <tr><th>Signal</th><th>Time (candle close)</th><th class="num">Price</th><th>S1 (time · price)</th><th>S2 (time · price · confirmed)</th><th>Explanation</th></tr>
+    <tr><th>Signal</th><th>Time (candle close) {{hint "sig.time"}}</th><th class="num">Price</th><th>S1 (time · price) {{hint "sig.s1"}}</th><th>S2 (time · price · confirmed) {{hint "sig.s2"}}</th><th>Explanation</th></tr>
     {{range .Signals}}
     <tr><td class="sig"><a href="/ui/runs/{{$.R.ID}}/chart#signal={{.ID}}">▲ {{.Label}}</a></td><td>{{tz .Time $.D.SourceTZ}}</td><td class="num">{{num .Price}}</td>
       <td>{{with index .Swings 0}}{{tz .SwingTime $.D.SourceTZ}} · {{num .Price}}{{end}}</td>
@@ -78,7 +78,7 @@
   <details{{if not .R.Snap.Strategy}} open{{end}}><summary><strong>Swings ({{len .Swings}})</strong></summary>
   <p class="muted">Times in {{.D.SourceTZ}}. <em>Swing time</em> = start of the centre candle; <em>confirmed at close of</em> = the {{.R.Snap.Swing.After}}th candle after it; when it closes the swing becomes known (§11) — never earlier.</p>
   <div class="scroll"><table>
-    <tr><th>Type</th><th>Swing time</th><th>Confirmed at close of</th><th class="num">Price</th><th class="num">Candle #</th></tr>
+    <tr><th>Type</th><th>Swing time {{hint "sw.time"}}</th><th>Confirmed at close of {{hint "sw.confirm"}}</th><th class="num">Price</th><th class="num">Candle # {{hint "sw.index"}}</th></tr>
     {{range .Swings}}
     <tr>
       <td class="swing-{{.Type}}">{{if eq .Type "low"}}▲ swing low{{else}}▼ swing high{{end}}</td>
@@ -90,12 +90,14 @@
   </details>
 </section>
 
+{{if eq .R.CreatedBy .User}}
 <section class="card">
-  <details><summary>Delete run</summary>
+  <details><summary>Delete run {{hint "run.delete"}}</summary>
     <form method="post" action="/ui/runs/{{.R.ID}}/delete" class="row">
       <label><input type="checkbox" name="confirm" value="yes" required> delete run #{{.R.ID}} and its results</label>
       <button class="danger">Delete</button>
     </form>
   </details>
 </section>
+{{end}}
 {{end}}

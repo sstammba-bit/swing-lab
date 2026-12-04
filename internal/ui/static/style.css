@@ -87,3 +87,21 @@ td.num.gain, .gain { color: var(--ok); }
 .cols label { align-content: start; }
 form.grid label.check, label.check { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: .5rem; color: var(--text); }
 label.check input { width: auto; margin: 0; }
+
+/* help (TASK-005) */
+nav a.on { color: var(--text); }
+nav a.help-q { display: inline-block; width: 1.4em; height: 1.4em; line-height: 1.4em; text-align: center; border: 1px solid var(--border); border-radius: 50%; color: var(--accent); margin-left: -.3rem; }
+button.hint { display: inline-block; margin-left: .25em; padding: 0 .1em; background: none; border: none; color: var(--accent); cursor: help; font-size: .85em; font-weight: normal; line-height: 1; user-select: none; }
+button.hint:focus { outline: 1px solid var(--accent); border-radius: 50%; }
+.hint-box { position: fixed; z-index: 1000; max-width: min(340px, calc(100vw - 16px)); background: #2a2d38; color: var(--text); border: 1px solid #454a5a; border-radius: 6px; padding: .5rem .65rem; font-size: .85rem; line-height: 1.4; box-shadow: 0 4px 16px rgba(0,0,0,.45); pointer-events: none; }
+details.howto { background: #1a2030; border: 1px solid #2f3a55; border-radius: 8px; padding: .5rem 1.2rem; margin: 0 0 1rem; }
+details.howto summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+details.howto ol { margin: .4rem 0; padding-left: 1.3rem; }
+details.howto li { margin: .25rem 0; }
+details.howto p { margin: .5rem 0; }
+form.grid label .lbl { display: block; }
+.glossary dt { font-weight: 600; margin-top: .6rem; }
+.glossary dd { margin: .15rem 0 0 1rem; color: var(--muted); }
+.help-section ol li { margin: .25rem 0; }
+form.inline { display: inline; margin: 0; }
+select.sharing { padding: .2rem .4rem; }

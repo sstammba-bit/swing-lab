@@ -6,7 +6,7 @@
   {{if not .New}}<p class="muted">Created by {{.C.CreatedBy}} {{ts .C.CreatedAt}} · {{if .C.Enabled}}enabled{{else}}disabled{{end}}{{if .C.Active}} · active{{end}} · {{.C.Datasets}} dataset(s)</p>{{end}}
   <form method="post" action="{{if .New}}/ui/connectors/new{{else}}/ui/connectors/{{.C.ID}}{{end}}" class="grid">
     <input type="hidden" name="type" value="{{.C.Type}}">
-    <label>Name * <input name="name" value="{{.C.Name}}" required></label>
+    <label><span class="lbl">Name * {{hint "cn.name"}}</span> <input name="name" value="{{.C.Name}}" required></label>
     {{template "settings" (dict "Fields" .Fields "Settings" .Settings "HasSecret" .C.HasSecret)}}
     <div><button>Save</button></div>
   </form>
@@ -14,9 +14,9 @@
 {{if not .New}}
 <section class="card">
   <h2>Actions</h2>
-  <form method="post" action="/ui/connectors/{{.C.ID}}/test" class="row"><button>Test</button><span class="muted">checks the saved settings{{if .C.HasSecret}} and the connection{{end}}</span></form>
+  <form method="post" action="/ui/connectors/{{.C.ID}}/test" class="row"><button>Test</button> {{hint "cn.test"}}<span class="muted">checks the saved settings{{if .C.HasSecret}} and the connection{{end}}</span></form>
   {{if .C.Enabled}}<p><a href="/ui/connectors/{{.C.ID}}/import">Import / preview data →</a></p>{{end}}
-  <details><summary>Delete configuration</summary>
+  <details><summary>Delete configuration {{hint "cn.delete"}}</summary>
     <form method="post" action="/ui/connectors/{{.C.ID}}/delete" class="row">
       <label><input type="checkbox" name="confirm" value="yes" required> delete {{.C.Name}}</label>
       <button class="danger">Delete</button>

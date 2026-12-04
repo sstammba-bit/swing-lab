@@ -119,6 +119,9 @@ var funcs = template.FuncMap{
 		return map[string]any{"F": f, "Value": v.Get(f.Name), "Header": header, "HasSecret": hasSecret}
 	},
 	"groups": groups,
+	"hint":   hint,
+	"tip":    tip,
+	"howto":  helpFor,
 	"caps":   capList,
 	"dict": func(kv ...any) map[string]any {
 		m := map[string]any{}
@@ -146,7 +149,7 @@ var funcs = template.FuncMap{
 
 func New(st *store.Store) *UI {
 	pages := map[string]*template.Template{}
-	for _, name := range []string{"home", "connectors", "connector", "import", "dataset", "run", "chart", "configs"} {
+	for _, name := range []string{"home", "connectors", "connector", "import", "dataset", "run", "chart", "configs", "help"} {
 		pages[name] = template.Must(template.New("layout").Funcs(funcs).ParseFS(templateFS,
 			"templates/layout.html", "templates/fields.html", "templates/"+name+".html"))
 	}
@@ -173,6 +176,7 @@ func (u *UI) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ui/datasets/{id}", u.dataset)
 	mux.HandleFunc("GET /ui/datasets/{id}/candles.csv", u.exportCandles)
 	mux.HandleFunc("POST /ui/datasets/{id}/delete", u.deleteDataset)
+	mux.HandleFunc("POST /ui/datasets/{id}/sharing", u.setSharing)
 	mux.HandleFunc("POST /ui/datasets/{id}/analyse", u.analyse)
 	mux.HandleFunc("GET /ui/datasets/{id}/chart", u.chartDataset)
 	mux.HandleFunc("GET /ui/datasets/{id}/candles.json", u.candlesJSON)
@@ -187,6 +191,7 @@ func (u *UI) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ui/runs/{id}/run.json", u.exportJSON)
 	mux.HandleFunc("GET /ui/runs/{id}/run.xlsx", u.exportXLSX)
 	mux.HandleFunc("GET /ui/configs", u.configs)
+	mux.HandleFunc("GET /ui/help", u.help)
 	mux.HandleFunc("POST /ui/configs/{id}/delete", u.deleteConfig)
 }
 
@@ -213,6 +218,7 @@ func RejectCrossSite(next http.Handler) http.Handler {
 
 func (u *UI) render(w http.ResponseWriter, r *http.Request, page string, data map[string]any) {
 	data["User"] = user.Name(r.Context())
+	data["HelpKey"] = page // the help section of this page
 	if _, ok := data["OK"]; !ok {
 		data["OK"] = r.URL.Query().Get("ok")
 	}
@@ -252,6 +258,33 @@ func back(w http.ResponseWriter, r *http.Request, to string, okMsg string, err e
 	http.Redirect(w, r, to+sep+q.Encode(), http.StatusSeeOther)
 }
 
+// me is the requesting user.
+func me(r *http.Request) string { return user.Name(r.Context()) }
+
+// notFound hides what a user may not see (TASK-005): private datasets of
+// others, other users' connector configurations and uploads.
+func notFound(what string, id int64) error {
+	return fmt.Errorf("%s %d: %w", what, id, store.ErrNotFound)
+}
+
+// loadDataset reads the {id} dataset if the user may see it.
+func (u *UI) loadDataset(w http.ResponseWriter, r *http.Request) (*store.Dataset, bool) {
+	id, err := pathID(r)
+	if err != nil {
+		u.fail(w, err)
+		return nil, false
+	}
+	d, err := u.st.Dataset(r.Context(), id)
+	if err == nil && !d.VisibleTo(me(r)) {
+		err = notFound("dataset", id)
+	}
+	if err != nil {
+		u.fail(w, err)
+		return nil, false
+	}
+	return d, true
+}
+
 func pathID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -263,12 +296,12 @@ func pathID(r *http.Request) (int64, error) {
 // ---- home ----
 
 func (u *UI) home(w http.ResponseWriter, r *http.Request) {
-	ds, err := u.st.Datasets(r.Context())
+	ds, err := u.st.Datasets(r.Context(), me(r))
 	if err != nil {
 		u.fail(w, err)
 		return
 	}
-	cfgs, err := u.st.ConnectorConfigs(r.Context())
+	cfgs, err := u.st.ConnectorConfigs(r.Context(), me(r))
 	if err != nil {
 		u.fail(w, err)
 		return
@@ -331,7 +364,7 @@ func capList(c connector.Capabilities) []string {
 }
 
 func (u *UI) connectors(w http.ResponseWriter, r *http.Request) {
-	cfgs, err := u.st.ConnectorConfigs(r.Context())
+	cfgs, err := u.st.ConnectorConfigs(r.Context(), me(r))
 	if err != nil {
 		u.fail(w, err)
 		return
@@ -371,19 +404,8 @@ func (u *UI) newConnector(w http.ResponseWriter, r *http.Request) {
 }
 
 func (u *UI) connector(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	cfg, err := u.st.ConnectorConfig(r.Context(), id)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	c, ok := connector.Get(cfg.Type)
+	cfg, c, ok := u.loadConfig(w, r)
 	if !ok {
-		u.fail(w, fmt.Errorf("connector type %q is not installed", cfg.Type))
 		return
 	}
 	u.render(w, r, "connector", map[string]any{"C": cfg, "Conn": c, "Fields": c.Settings(),
@@ -413,7 +435,10 @@ func (u *UI) saveConnector(w http.ResponseWriter, r *http.Request) {
 			u.fail(w, err)
 			return
 		}
-		if cfg, err = u.st.ConnectorConfig(r.Context(), id); err != nil {
+		if cfg, err = u.st.ConnectorConfig(r.Context(), id); err == nil && cfg.CreatedBy != me(r) {
+			err = notFound("connector configuration", id)
+		}
+		if err != nil {
 			u.fail(w, err)
 			return
 		}
@@ -450,6 +475,9 @@ func (u *UI) loadConfig(w http.ResponseWriter, r *http.Request) (*store.Connecto
 		return nil, nil, false
 	}
 	cfg, err := u.st.ConnectorConfig(r.Context(), id)
+	if err == nil && cfg.CreatedBy != me(r) {
+		err = notFound("connector configuration", id)
+	}
 	if err != nil {
 		u.fail(w, err)
 		return nil, nil, false
@@ -489,9 +517,8 @@ func (u *UI) testConnector(w http.ResponseWriter, r *http.Request) {
 }
 
 func (u *UI) setEnabled(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	cfg, _, ok := u.loadConfig(w, r)
+	if !ok {
 		return
 	}
 	on := r.FormValue("enabled") == "1"
@@ -499,24 +526,23 @@ func (u *UI) setEnabled(w http.ResponseWriter, r *http.Request) {
 	if on {
 		msg = "Enabled."
 	}
-	back(w, r, "/ui/connectors", msg, u.st.SetConnectorEnabled(r.Context(), id, on))
+	back(w, r, "/ui/connectors", msg, u.st.SetConnectorEnabled(r.Context(), cfg.ID, on))
 }
 
 func (u *UI) activate(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	cfg, _, ok := u.loadConfig(w, r)
+	if !ok {
 		return
 	}
-	back(w, r, "/ui/connectors", "Active connector changed.", u.st.SetActive(r.Context(), id))
+	back(w, r, "/ui/connectors", "Active connector changed.", u.st.SetActive(r.Context(), cfg.ID, me(r)))
 }
 
 func (u *UI) deleteConnector(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	cfg, _, ok := u.loadConfig(w, r)
+	if !ok {
 		return
 	}
+	id := cfg.ID
 	if r.FormValue("confirm") != "yes" {
 		back(w, r, "/ui/connectors/"+r.PathValue("id"), "", errors.New("tick the confirmation box to delete"))
 		return
@@ -547,12 +573,39 @@ func importRequest(r *http.Request, cfg *store.ConnectorConfig, c connector.Conn
 	return req
 }
 
+// ownImport checks that the upload and the dataset to add to belong to
+// the user (only a dataset's owner imports into it).
+func (u *UI) ownImport(r *http.Request, req importer.Request) error {
+	if req.UploadID != 0 {
+		up, err := u.st.Upload(r.Context(), req.UploadID)
+		if err != nil {
+			return err
+		}
+		if up.CreatedBy != me(r) {
+			return notFound("upload", req.UploadID)
+		}
+	}
+	if req.AppendTo != 0 {
+		d, err := u.st.Dataset(r.Context(), req.AppendTo)
+		if err == nil && d.CreatedBy != me(r) {
+			err = errors.New("only the dataset's owner can add data to it")
+		}
+		return err
+	}
+	return nil
+}
+
 func (u *UI) importPage(w http.ResponseWriter, r *http.Request) {
 	cfg, c, ok := u.loadConfig(w, r)
 	if !ok {
 		return
 	}
-	u.renderImport(w, r, cfg, c, importRequest(r, cfg, c), nil, nil)
+	req := importRequest(r, cfg, c)
+	if err := u.ownImport(r, req); err != nil {
+		u.fail(w, err)
+		return
+	}
+	u.renderImport(w, r, cfg, c, req, nil, nil)
 }
 
 func (u *UI) renderImport(w http.ResponseWriter, r *http.Request, cfg *store.ConnectorConfig, c connector.Connector,
@@ -577,7 +630,7 @@ func (u *UI) renderImport(w http.ResponseWriter, r *http.Request, cfg *store.Con
 		}
 	}
 	if c.Capabilities().Incremental {
-		ds, err := u.st.DatasetsFor(r.Context(), cfg.ID)
+		ds, err := u.st.DatasetsFor(r.Context(), cfg.ID, me(r))
 		if err != nil {
 			u.fail(w, err)
 			return
@@ -647,6 +700,10 @@ func (u *UI) check(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req := importRequest(r, cfg, c)
+	if err := u.ownImport(r, req); err != nil {
+		u.fail(w, err)
+		return
+	}
 	res, err := importer.Check(r.Context(), u.st, req)
 	if err == nil {
 		err = u.saveOverrides(r, cfg, req)
@@ -660,6 +717,10 @@ func (u *UI) save(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req := importRequest(r, cfg, c)
+	if err := u.ownImport(r, req); err != nil {
+		u.fail(w, err)
+		return
+	}
 	ids, res, err := importer.Save(r.Context(), u.st, req, user.Name(r.Context()))
 	if err == nil {
 		err = u.saveOverrides(r, cfg, req)
@@ -689,17 +750,11 @@ type importView struct {
 }
 
 func (u *UI) dataset(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
 		return
 	}
-	d, err := u.st.Dataset(r.Context(), id)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	imports, err := u.st.Imports(r.Context(), id)
+	imports, err := u.st.Imports(r.Context(), d.ID)
 	if err != nil {
 		u.fail(w, err)
 		return
@@ -732,14 +787,8 @@ func (u *UI) dataset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (u *UI) exportCandles(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	d, err := u.st.Dataset(r.Context(), id)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
 		return
 	}
 	cs, err := u.st.Candles(r.Context(), d, 0, 0)
@@ -765,16 +814,42 @@ func (u *UI) exportCandles(w http.ResponseWriter, r *http.Request) {
 }
 
 func (u *UI) deleteDataset(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
+	d, ok := u.loadDataset(w, r)
+	if !ok {
+		return
+	}
+	self := "/ui/datasets/" + r.PathValue("id")
+	if d.CreatedBy != me(r) {
+		back(w, r, self, "", errors.New("only the dataset's owner ("+d.CreatedBy+") can delete it"))
 		return
 	}
 	if r.FormValue("confirm") != "yes" {
-		back(w, r, "/ui/datasets/"+r.PathValue("id"), "", errors.New("tick the confirmation box to delete"))
+		back(w, r, self, "", errors.New("tick the confirmation box to delete"))
 		return
 	}
-	back(w, r, "/", "Dataset deleted.", u.st.DeleteDataset(r.Context(), id))
+	back(w, r, "/", "Dataset deleted.", u.st.DeleteDataset(r.Context(), d.ID))
+}
+
+// setSharing makes a dataset private or visible to all users (owner only).
+func (u *UI) setSharing(w http.ResponseWriter, r *http.Request) {
+	d, ok := u.loadDataset(w, r)
+	if !ok {
+		return
+	}
+	to := r.FormValue("back")
+	if to != "/" {
+		to = "/ui/datasets/" + strconv.FormatInt(d.ID, 10)
+	}
+	if d.CreatedBy != me(r) {
+		back(w, r, to, "", errors.New("only the dataset's owner ("+d.CreatedBy+") can change its sharing"))
+		return
+	}
+	v := r.FormValue("visibility")
+	msg := d.Name + " is now private."
+	if v == store.AllUsers {
+		msg = d.Name + " is now shared with all users."
+	}
+	back(w, r, to, msg, u.st.SetVisibility(r.Context(), d.ID, me(r), v))
 }
 
 func fmtTime(t time.Time) string {
